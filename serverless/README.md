@@ -2,7 +2,7 @@
 
 A small order pipeline in Python: an SQS queue with a dead-letter queue feeds Lambda-shaped handlers, a DynamoDB table holds the orders, a Step Functions saga runs the payment and shipping with compensations, a stream consumer builds a CQRS read model, a Bedrock client summarizes dead letters, and a strangler fig router moves two read routes from a legacy handler to the new one.
 
-It was written from the public AWS documentation and tested against moto 5.2.5 (an AWS emulator that runs inside the test process) and stand-ins for the payment provider, the carrier and Bedrock. It has no AWS account behind it and costs nothing to run. The handlers are plain `handler(event, context)` functions with the documented SQS, DynamoDB stream and API Gateway event shapes, and a small stand-in for the event source mapping calls them; none of it is deployed to Lambda.
+It was written from the public AWS documentation and tested against moto 5.2.5 (an AWS emulator that runs inside the test process) and stand-ins for the payment provider, the carrier and Bedrock. The test suite has no AWS account behind it and costs nothing to run. The handlers are plain `handler(event, context)` functions with the documented SQS, DynamoDB stream and API Gateway event shapes, and a small stand-in for the event source mapping calls them. One piece, the strangler router, was also deployed once to a real Lambda function behind an API Gateway HTTP API and then destroyed (`orders/lambda_api.py`, `deploy/aws-compute/`, [docs/aws-lambda-ec2.md](../docs/aws-lambda-ec2.md)); the SQS handler, the saga and the stream consumer were not.
 
 ## Run it
 

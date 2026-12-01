@@ -1,0 +1,2001 @@
+# Redacted after the run: the AWS account id and the public address of the machine that ran it are replaced with the placeholders shown in angle brackets. Nothing else was changed.
+# 2026-12-01T13:27:45Z  region ap-southeast-2  account <account id>  caller tf-deployer
+
+$ git rev-parse --short HEAD
+# repo commit 6318611
+
+$ terraform version
+Terraform v1.16.6
+on windows_amd64
++ provider registry.terraform.io/hashicorp/archive v2.8.1
++ provider registry.terraform.io/hashicorp/aws v6.74.0
+
+Your version of Terraform is out of date! The latest version
+is 1.17.2. You can update by downloading from https://developer.hashicorp.com/terraform/install
+allowed_cidr for the instance: <my public address>/32 (this machine's public address)
+
+Account read back (ap-southeast-2, everything this stack names):
+  lambda functions named autoflow-proof*: none
+  HTTP APIs named autoflow-proof*: none
+  EC2 instances tagged Stack=aws-compute: none  (terminated ones stay listed by AWS for about an hour)
+  security groups named autoflow-proof-*: none
+  VPCs named autoflow-proof-vpc: none
+  DynamoDB tables named autoflow-proof*: none
+  log groups /aws/lambda/autoflow-proof*: none
+  IAM roles named autoflow-proof*: none
+
+Before: clean
+
+$ terraform init -input=false -no-color
+Initializing the backend...
+
+Initializing provider plugins...
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Reusing previous version of hashicorp/archive from the dependency lock file
+- Using previously-installed hashicorp/aws v6.74.0
+- Using previously-installed hashicorp/archive v2.8.1
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+
+$ terraform fmt -check -recursive -no-color
+
+
+$ terraform validate -no-color
+Success! The configuration is valid.
+
+$ terraform plan -input=false -no-color -out=real.tfplan -var allowed_cidr=<my public address>/32
+data.archive_file.function: Reading...
+data.archive_file.function: Read complete after 0s [id=f631a22c575d6f767e4a0f097a4e5c9424879ffc]
+data.aws_ssm_parameter.al2023[0]: Reading...
+data.aws_iam_policy_document.assume_lambda: Reading...
+data.aws_iam_policy_document.assume_lambda: Read complete after 0s [id=2690255455]
+data.aws_ssm_parameter.al2023[0]: Read complete after 1s [id=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.function will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "function" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+        }
+      + statement {
+          + actions   = [
+              + "dynamodb:GetItem",
+              + "dynamodb:Query",
+            ]
+          + resources = [
+              + (known after apply),
+              + (known after apply),
+            ]
+        }
+    }
+
+  # aws_apigatewayv2_api.orders will be created
+  + resource "aws_apigatewayv2_api" "orders" {
+      + api_endpoint                 = (known after apply)
+      + api_key_selection_expression = "$request.header.x-api-key"
+      + arn                          = (known after apply)
+      + execution_arn                = (known after apply)
+      + id                           = (known after apply)
+      + ip_address_type              = (known after apply)
+      + name                         = "autoflow-proof-orders-http"
+      + protocol_type                = "HTTP"
+      + region                       = "ap-southeast-2"
+      + route_selection_expression   = "$request.method $request.path"
+      + tags_all                     = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+    }
+
+  # aws_apigatewayv2_integration.orders will be created
+  + resource "aws_apigatewayv2_integration" "orders" {
+      + api_id                                    = (known after apply)
+      + connection_type                           = "INTERNET"
+      + id                                        = (known after apply)
+      + integration_response_selection_expression = (known after apply)
+      + integration_type                          = "AWS_PROXY"
+      + integration_uri                           = (known after apply)
+      + payload_format_version                    = "2.0"
+      + region                                    = "ap-southeast-2"
+      + timeout_milliseconds                      = (known after apply)
+    }
+
+  # aws_apigatewayv2_route.default will be created
+  + resource "aws_apigatewayv2_route" "default" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + region             = "ap-southeast-2"
+      + route_key          = "$default"
+      + target             = (known after apply)
+    }
+
+  # aws_apigatewayv2_stage.default will be created
+  + resource "aws_apigatewayv2_stage" "default" {
+      + api_id        = (known after apply)
+      + arn           = (known after apply)
+      + auto_deploy   = true
+      + deployment_id = (known after apply)
+      + execution_arn = (known after apply)
+      + id            = (known after apply)
+      + invoke_url    = (known after apply)
+      + name          = "$default"
+      + region        = "ap-southeast-2"
+      + tags_all      = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+
+      + default_route_settings {
+          + data_trace_enabled       = false
+          + detailed_metrics_enabled = false
+          + logging_level            = (known after apply)
+          + throttling_burst_limit   = 20
+          + throttling_rate_limit    = 10
+        }
+    }
+
+  # aws_cloudwatch_log_group.function will be created
+  + resource "aws_cloudwatch_log_group" "function" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/aws/lambda/autoflow-proof-orders-api"
+      + name_prefix                 = (known after apply)
+      + region                      = "ap-southeast-2"
+      + retention_in_days           = 1
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+    }
+
+  # aws_dynamodb_table.views will be created
+  + resource "aws_dynamodb_table" "views" {
+      + arn              = (known after apply)
+      + billing_mode     = "PAY_PER_REQUEST"
+      + hash_key         = "customer_id"
+      + id               = (known after apply)
+      + name             = "autoflow-proof-order-views"
+      + range_key        = "order_id"
+      + read_capacity    = (known after apply)
+      + region           = "ap-southeast-2"
+      + stream_arn       = (known after apply)
+      + stream_label     = (known after apply)
+      + stream_view_type = (known after apply)
+      + tags_all         = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + write_capacity   = (known after apply)
+
+      + attribute {
+          + name = "customer_id"
+          + type = "S"
+        }
+      + attribute {
+          + name = "order_id"
+          + type = "S"
+        }
+      + attribute {
+          + name = "status"
+          + type = "S"
+        }
+
+      + global_secondary_index {
+          + hash_key           = (known after apply)
+          + name               = "by_status"
+          + non_key_attributes = []
+          + projection_type    = "ALL"
+          + read_capacity      = (known after apply)
+          + write_capacity     = (known after apply)
+            # (1 unchanged attribute hidden)
+
+          + key_schema {
+              + attribute_name = "status"
+              + key_type       = "HASH"
+            }
+          + key_schema {
+              + attribute_name = "order_id"
+              + key_type       = "RANGE"
+            }
+
+          + warm_throughput (known after apply)
+        }
+
+      + global_table_witness (known after apply)
+
+      + point_in_time_recovery (known after apply)
+
+      + server_side_encryption (known after apply)
+
+      + ttl (known after apply)
+
+      + warm_throughput (known after apply)
+    }
+
+  # aws_dynamodb_table_item.seed["cust-100/ord-1001"] will be created
+  + resource "aws_dynamodb_table_item" "seed" {
+      + hash_key        = "customer_id"
+      + hash_key_value  = (known after apply)
+      + id              = (known after apply)
+      + item            = jsonencode(
+            {
+              + created_at  = {
+                  + S = "2026-12-01"
+                }
+              + customer_id = {
+                  + S = "cust-100"
+                }
+              + line_count  = {
+                  + N = "1"
+                }
+              + order_id    = {
+                  + S = "ord-1001"
+                }
+              + status      = {
+                  + S = "CONFIRMED"
+                }
+              + total_cents = {
+                  + N = "4599"
+                }
+              + version     = {
+                  + N = "1"
+                }
+            }
+        )
+      + range_key       = "order_id"
+      + range_key_value = (known after apply)
+      + region          = "ap-southeast-2"
+      + table_name      = "autoflow-proof-order-views"
+    }
+
+  # aws_dynamodb_table_item.seed["cust-100/ord-1002"] will be created
+  + resource "aws_dynamodb_table_item" "seed" {
+      + hash_key        = "customer_id"
+      + hash_key_value  = (known after apply)
+      + id              = (known after apply)
+      + item            = jsonencode(
+            {
+              + created_at  = {
+                  + S = "2026-12-01"
+                }
+              + customer_id = {
+                  + S = "cust-100"
+                }
+              + line_count  = {
+                  + N = "1"
+                }
+              + order_id    = {
+                  + S = "ord-1002"
+                }
+              + status      = {
+                  + S = "PENDING"
+                }
+              + total_cents = {
+                  + N = "1250"
+                }
+              + version     = {
+                  + N = "1"
+                }
+            }
+        )
+      + range_key       = "order_id"
+      + range_key_value = (known after apply)
+      + region          = "ap-southeast-2"
+      + table_name      = "autoflow-proof-order-views"
+    }
+
+  # aws_dynamodb_table_item.seed["cust-200/ord-2001"] will be created
+  + resource "aws_dynamodb_table_item" "seed" {
+      + hash_key        = "customer_id"
+      + hash_key_value  = (known after apply)
+      + id              = (known after apply)
+      + item            = jsonencode(
+            {
+              + created_at  = {
+                  + S = "2026-12-01"
+                }
+              + customer_id = {
+                  + S = "cust-200"
+                }
+              + line_count  = {
+                  + N = "1"
+                }
+              + order_id    = {
+                  + S = "ord-2001"
+                }
+              + status      = {
+                  + S = "CANCELLED"
+                }
+              + total_cents = {
+                  + N = "9900"
+                }
+              + version     = {
+                  + N = "1"
+                }
+            }
+        )
+      + range_key       = "order_id"
+      + range_key_value = (known after apply)
+      + region          = "ap-southeast-2"
+      + table_name      = "autoflow-proof-order-views"
+    }
+
+  # aws_iam_role.function will be created
+  + resource "aws_iam_role" "function" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "lambda.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "autoflow-proof-orders-api-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role_policy.function will be created
+  + resource "aws_iam_role_policy" "function" {
+      + id          = (known after apply)
+      + name        = "autoflow-proof-orders-api-access"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_instance.web will be created
+  + resource "aws_instance" "web" {
+      + ami                                  = (sensitive value)
+      + arn                                  = (known after apply)
+      + associate_public_ip_address          = true
+      + availability_zone                    = (known after apply)
+      + disable_api_stop                     = (known after apply)
+      + disable_api_termination              = (known after apply)
+      + ebs_optimized                        = (known after apply)
+      + enable_primary_ipv6                  = (known after apply)
+      + force_destroy                        = false
+      + get_password_data                    = false
+      + host_id                              = (known after apply)
+      + host_resource_group_arn              = (known after apply)
+      + iam_instance_profile                 = (known after apply)
+      + id                                   = (known after apply)
+      + instance_initiated_shutdown_behavior = (known after apply)
+      + instance_lifecycle                   = (known after apply)
+      + instance_state                       = (known after apply)
+      + instance_type                        = "t3.micro"
+      + ipv6_address_count                   = (known after apply)
+      + ipv6_addresses                       = (known after apply)
+      + key_name                             = (known after apply)
+      + monitoring                           = (known after apply)
+      + outpost_arn                          = (known after apply)
+      + password_data                        = (known after apply)
+      + placement_group                      = (known after apply)
+      + placement_group_id                   = (known after apply)
+      + placement_partition_number           = (known after apply)
+      + primary_network_interface_id         = (known after apply)
+      + private_dns                          = (known after apply)
+      + private_ip                           = (known after apply)
+      + public_dns                           = (known after apply)
+      + public_ip                            = (known after apply)
+      + region                               = "ap-southeast-2"
+      + secondary_private_ips                = (known after apply)
+      + security_groups                      = (known after apply)
+      + source_dest_check                    = true
+      + spot_instance_request_id             = (known after apply)
+      + subnet_id                            = (known after apply)
+      + tags                                 = {
+          + "Name" = "autoflow-proof-web"
+        }
+      + tags_all                             = {
+          + "ManagedBy" = "terraform"
+          + "Name"      = "autoflow-proof-web"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + tenancy                              = (known after apply)
+      + user_data                            = <<-EOT
+            #!/bin/bash
+            set -euo pipefail
+            mkdir -p /opt/autoflow
+            cat > /opt/autoflow/health_server.py <<'PYEOF'
+            """A page and a health route for the EC2 proof of deploy/aws-compute. Standard library only: the instance installs nothing.
+            
+            GET /        a small HTML page
+            GET /health  JSON with the status, the instance id, the instance type, the availability zone and the seconds up,
+                         read from the instance metadata service (IMDSv2), so the answer shows the request reached that instance
+            """
+            import json
+            import os
+            import time
+            import urllib.request
+            from http.server import BaseHTTPRequestHandler, HTTPServer
+            
+            STARTED = time.time()
+            PORT = int(os.environ.get("PORT", "8080"))
+            IMDS = "http://169.254.169.254/latest"
+            
+            
+            def metadata(path):
+                token_request = urllib.request.Request(f"{IMDS}/api/token", method="PUT", headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"})
+                token = urllib.request.urlopen(token_request, timeout=2).read().decode()
+                return urllib.request.urlopen(urllib.request.Request(f"{IMDS}/meta-data/{path}", headers={"X-aws-ec2-metadata-token": token}), timeout=2).read().decode()
+            
+            
+            def health():
+                return {
+                    "status": "ok",
+                    "service": "autoflow-pro aws-compute proof",
+                    "instance_id": metadata("instance-id"),
+                    "instance_type": metadata("instance-type"),
+                    "availability_zone": metadata("placement/availability-zone"),
+                    "uptime_seconds": int(time.time() - STARTED),
+                }
+            
+            
+            class Handler(BaseHTTPRequestHandler):
+                def _send(self, status, body, kind):
+                    data = body.encode()
+                    self.send_response(status)
+                    self.send_header("Content-Type", kind)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+            
+                def do_GET(self):  # noqa: N802
+                    if self.path == "/health":
+                        self._send(200, json.dumps(health()), "application/json")
+                    elif self.path == "/":
+                        self._send(200, "<!doctype html><title>autoflow-pro</title><h1>autoflow-pro</h1><p>Served from an EC2 instance. See /health.</p>", "text/html")
+                    else:
+                        self._send(404, json.dumps({"error": "not found"}), "application/json")
+            
+            
+            if __name__ == "__main__":
+                HTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+            
+            PYEOF
+            cat > /etc/systemd/system/autoflow-health.service <<'UNITEOF'
+            [Unit]
+            Description=autoflow-pro health page
+            After=network.target
+            
+            [Service]
+            Environment=PORT=8080
+            ExecStart=/usr/bin/python3 /opt/autoflow/health_server.py
+            DynamicUser=yes
+            Restart=always
+            
+            [Install]
+            WantedBy=multi-user.target
+            UNITEOF
+            systemctl daemon-reload
+            systemctl enable --now autoflow-health.service
+        EOT
+      + user_data_base64                     = (known after apply)
+      + user_data_replace_on_change          = true
+      + vpc_security_group_ids               = (known after apply)
+
+      + capacity_reservation_specification (known after apply)
+
+      + cpu_options (known after apply)
+
+      + ebs_block_device (known after apply)
+
+      + enclave_options (known after apply)
+
+      + ephemeral_block_device (known after apply)
+
+      + instance_market_options (known after apply)
+
+      + maintenance_options (known after apply)
+
+      + metadata_options {
+          + http_endpoint               = "enabled"
+          + http_protocol_ipv6          = "disabled"
+          + http_put_response_hop_limit = (known after apply)
+          + http_tokens                 = "required"
+          + instance_metadata_tags      = (known after apply)
+        }
+
+      + network_interface (known after apply)
+
+      + primary_network_interface (known after apply)
+
+      + private_dns_name_options (known after apply)
+
+      + root_block_device {
+          + delete_on_termination = true
+          + device_name           = (known after apply)
+          + encrypted             = true
+          + iops                  = (known after apply)
+          + kms_key_id            = (known after apply)
+          + tags_all              = (known after apply)
+          + throughput            = (known after apply)
+          + volume_id             = (known after apply)
+          + volume_size           = 8
+          + volume_type           = "gp3"
+        }
+
+      + secondary_network_interface (known after apply)
+    }
+
+  # aws_internet_gateway.this will be created
+  + resource "aws_internet_gateway" "this" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + region   = "ap-southeast-2"
+      + tags_all = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # aws_lambda_function.orders_api will be created
+  + resource "aws_lambda_function" "orders_api" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./build/function.zip"
+      + function_name                  = "autoflow-proof-orders-api"
+      + handler                        = "orders.lambda_api.handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "ap-southeast-2"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.12"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "ZheZeeAb9AI0Ifv70axstRzjiCW+F65sSrxbGelShU4="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + timeout                        = 10
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "ROUTE_MODES" = jsonencode(
+                    {
+                      + "GET /customers/{customer_id}/orders" = "legacy"
+                      + "GET /orders/{order_id}"              = "modern"
+                    }
+                )
+              + "VIEW_TABLE"  = "autoflow-proof-order-views"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+
+  # aws_lambda_permission.apigw will be created
+  + resource "aws_lambda_permission" "apigw" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "autoflow-proof-orders-api"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + region              = "ap-southeast-2"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowHttpApiInvoke"
+      + statement_id_prefix = (known after apply)
+    }
+
+  # aws_route_table.public will be created
+  + resource "aws_route_table" "public" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "ap-southeast-2"
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (12 unchanged attributes hidden)
+            },
+        ]
+      + tags_all         = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table_association.public will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + region         = "ap-southeast-2"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_security_group.instance will be created
+  + resource "aws_security_group" "instance" {
+      + arn                    = (known after apply)
+      + description            = "One port from one address, nothing else in or out"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "autoflow-proof-instance"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "ap-southeast-2"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_subnet.public will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = (known after apply)
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.30.0.0/25"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = true
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "ap-southeast-2"
+      + tags                                           = {
+          + "Name" = "autoflow-proof-public"
+        }
+      + tags_all                                       = {
+          + "ManagedBy" = "terraform"
+          + "Name"      = "autoflow-proof-public"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_vpc.this will be created
+  + resource "aws_vpc" "this" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.30.0.0/24"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = (known after apply)
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + network_firewall_association         = (known after apply)
+      + owner_id                             = (known after apply)
+      + region                               = "ap-southeast-2"
+      + tags                                 = {
+          + "Name" = "autoflow-proof-vpc"
+        }
+      + tags_all                             = {
+          + "ManagedBy" = "terraform"
+          + "Name"      = "autoflow-proof-vpc"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+    }
+
+  # aws_vpc_security_group_ingress_rule.page will be created
+  + resource "aws_vpc_security_group_ingress_rule" "page" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "<my public address>/32"
+      + description            = "page and health route, from the one allowed address"
+      + from_port              = 8080
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "ap-southeast-2"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "autoflow-pro"
+          + "Stack"     = "aws-compute"
+        }
+      + to_port                = 8080
+    }
+
+Plan: 21 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + api_url       = (known after apply)
+  + function_name = "autoflow-proof-orders-api"
+  + instance_id   = (known after apply)
+  + instance_url  = (known after apply)
+  + log_group     = "/aws/lambda/autoflow-proof-orders-api"
+  + view_table    = "autoflow-proof-order-views"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: real.tfplan
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "real.tfplan"
+
+$ terraform show -json real.tfplan
+
+tfgraph over the real plan (a value known only after apply is reported UNKNOWN, never clean):
+
+$ go run ./cmd/tfgraph check C:\Projects\Professional\Projects\Apps\autoflow-pro\deploy\aws-compute\plan.json
+read C:\Projects\Professional\Projects\Apps\autoflow-pro\deploy\aws-compute\plan.json: plan (format 1.2, terraform 1.16.6), 25 resources, 47 edges
+
+IAM access
+  no IAM user in this input
+
+Results
+  [TFG001] UNKNOWN aws_iam_role_policy.function: read the policy document as known after apply, expected a value at plan time to run the check for wildcard action, so this check could not run and says nothing either way.
+  [TFG002] UNKNOWN aws_iam_role_policy.function: read the policy document as known after apply, expected a value at plan time to run the check for wildcard resource, so this check could not run and says nothing either way.
+  [TFG003] UNKNOWN aws_iam_role_policy.function: read the policy document as known after apply, expected a value at plan time to run the check for resource wider than the claimed prefix, so this check could not run and says nothing either way.
+
+Result: no findings, 3 unknown (those checks could not run, so this is not clean), 9 rules run on 25 resources
+
+$ terraform apply -input=false -no-color -auto-approve real.tfplan
+aws_vpc.this: Creating...
+aws_apigatewayv2_api.orders: Creating...
+aws_cloudwatch_log_group.function: Creating...
+aws_iam_role.function: Creating...
+aws_dynamodb_table.views: Creating...
+aws_cloudwatch_log_group.function: Creation complete after 1s [id=/aws/lambda/autoflow-proof-orders-api]
+aws_apigatewayv2_api.orders: Creation complete after 2s [id=56gmppwf89]
+aws_apigatewayv2_stage.default: Creating...
+aws_iam_role.function: Creation complete after 2s [id=autoflow-proof-orders-api-role]
+aws_vpc.this: Creation complete after 2s [id=vpc-08b99d581d1fb8825]
+aws_internet_gateway.this: Creating...
+aws_security_group.instance: Creating...
+aws_subnet.public: Creating...
+aws_apigatewayv2_stage.default: Creation complete after 1s [id=$default]
+aws_internet_gateway.this: Creation complete after 1s [id=igw-02863f1551108b1da]
+aws_route_table.public: Creating...
+aws_route_table.public: Creation complete after 2s [id=rtb-0eb7e9fb82f413025]
+aws_security_group.instance: Creation complete after 3s [id=sg-030900141c60f93f4]
+aws_vpc_security_group_ingress_rule.page: Creating...
+aws_vpc_security_group_ingress_rule.page: Creation complete after 1s [id=sgr-03261a6eedce3d220]
+aws_dynamodb_table.views: Still creating... [00m10s elapsed]
+aws_subnet.public: Still creating... [00m10s elapsed]
+aws_subnet.public: Creation complete after 12s [id=subnet-0616383a89e753b86]
+aws_route_table_association.public: Creating...
+aws_instance.web: Creating...
+aws_route_table_association.public: Creation complete after 1s [id=rtbassoc-0e220f6369d7dd4f1]
+aws_dynamodb_table.views: Still creating... [00m20s elapsed]
+aws_instance.web: Still creating... [00m10s elapsed]
+aws_instance.web: Creation complete after 14s [id=i-0e15f00da00f54b91]
+aws_dynamodb_table.views: Still creating... [00m30s elapsed]
+aws_dynamodb_table.views: Creation complete after 30s [id=autoflow-proof-order-views]
+data.aws_iam_policy_document.function: Reading...
+aws_dynamodb_table_item.seed["cust-100/ord-1001"]: Creating...
+aws_dynamodb_table_item.seed["cust-200/ord-2001"]: Creating...
+aws_dynamodb_table_item.seed["cust-100/ord-1002"]: Creating...
+data.aws_iam_policy_document.function: Read complete after 0s [id=1990944057]
+aws_iam_role_policy.function: Creating...
+aws_dynamodb_table_item.seed["cust-200/ord-2001"]: Creation complete after 1s [id=autoflow-proof-order-views,cust-200,ord-2001]
+aws_dynamodb_table_item.seed["cust-100/ord-1001"]: Creation complete after 1s [id=autoflow-proof-order-views,cust-100,ord-1001]
+aws_dynamodb_table_item.seed["cust-100/ord-1002"]: Creation complete after 1s [id=autoflow-proof-order-views,cust-100,ord-1002]
+aws_iam_role_policy.function: Creation complete after 1s [id=autoflow-proof-orders-api-role:autoflow-proof-orders-api-access]
+aws_lambda_function.orders_api: Creating...
+aws_lambda_function.orders_api: Creation complete after 9s [id=autoflow-proof-orders-api]
+aws_lambda_permission.apigw: Creating...
+aws_apigatewayv2_integration.orders: Creating...
+aws_lambda_permission.apigw: Creation complete after 0s [id=AllowHttpApiInvoke]
+aws_apigatewayv2_integration.orders: Creation complete after 0s [id=h9baew9]
+aws_apigatewayv2_route.default: Creating...
+aws_apigatewayv2_route.default: Creation complete after 1s [id=k8wnb9o]
+
+Apply complete! Resources: 21 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+api_url = "https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com"
+function_name = "autoflow-proof-orders-api"
+instance_id = "i-0e15f00da00f54b91"
+instance_url = "http://32.237.91.217:8080"
+log_group = "/aws/lambda/autoflow-proof-orders-api"
+view_table = "autoflow-proof-order-views"
+
+apply took 43 seconds
+
+$ terraform output -json
+outputs: {
+  "api_url": "https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com",
+  "function_name": "autoflow-proof-orders-api",
+  "instance_id": "i-0e15f00da00f54b91",
+  "instance_url": "http://32.237.91.217:8080",
+  "log_group": "/aws/lambda/autoflow-proof-orders-api",
+  "view_table": "autoflow-proof-order-views"
+}
+
+$ terraform show -json
+
+tfgraph over the applied state:
+
+$ go run ./cmd/tfgraph check C:\Projects\Professional\Projects\Apps\autoflow-pro\deploy\aws-compute\state.json
+read C:\Projects\Professional\Projects\Apps\autoflow-pro\deploy\aws-compute\state.json: state (format 1.0, terraform 1.16.6), 25 resources, 58 edges
+
+IAM access
+  no IAM user in this input
+
+Results
+  none
+
+Result: clean, 9 rules run on 25 resources
+
+==== 1. Lambda function behind the API Gateway HTTP API ====
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/ord-1001?customer_id=cust-100
+
+--- modern route, read from DynamoDB (first call, includes a cold start)
+$ curl -i https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/ord-1001?customer_id=cust-100
+HTTP/1.1 200 OK
+Date: Tue, 01 Dec 2026 13:28:49 GMT
+Content-Type: application/json
+Content-Length: 95
+Connection: keep-alive
+X-Served-By: modern
+Apigw-Requestid: HtS-VhEaSwMEJow=
+
+{"order_id": "ord-1001", "status": "CONFIRMED", "total_cents": 4599, "customer_id": "cust-100"}
+[curl] http_code=200 time_total=4.285544s
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/ord-1001?customer_id=cust-100
+
+--- same call again (warm)
+$ curl -i https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/ord-1001?customer_id=cust-100
+HTTP/1.1 200 OK
+Date: Tue, 01 Dec 2026 13:28:50 GMT
+Content-Type: application/json
+Content-Length: 95
+Connection: keep-alive
+X-Served-By: modern
+Apigw-Requestid: HtS-9i8YSwMEJQQ=
+
+{"order_id": "ord-1001", "status": "CONFIRMED", "total_cents": 4599, "customer_id": "cust-100"}
+[curl] http_code=200 time_total=0.733414s
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/customers/cust-100/orders
+
+--- legacy route, answered from the dict in the function
+$ curl -i https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/customers/cust-100/orders
+HTTP/1.1 200 OK
+Date: Tue, 01 Dec 2026 13:28:51 GMT
+Content-Type: application/json
+Content-Length: 150
+Connection: keep-alive
+X-Served-By: legacy
+Apigw-Requestid: HtS_EgB7ywMEJFw=
+
+{"orders": [{"order_id": "ord-1001", "status": "CONFIRMED", "total_cents": 4599}, {"order_id": "ord-1002", "status": "PENDING", "total_cents": 1250}]}
+[curl] http_code=200 time_total=0.697751s
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/does-not-exist?customer_id=cust-100
+
+--- unknown order
+$ curl -i https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/does-not-exist?customer_id=cust-100
+HTTP/1.1 404 Not Found
+Date: Tue, 01 Dec 2026 13:28:51 GMT
+Content-Type: application/json
+Content-Length: 28
+Connection: keep-alive
+X-Served-By: modern
+Apigw-Requestid: HtS_LixzSwMEJLw=
+
+{"error": "order not found"}
+[curl] http_code=404 time_total=0.700767s
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/ord-1001
+
+--- missing customer_id
+$ curl -i https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/orders/ord-1001
+HTTP/1.1 400 Bad Request
+Date: Tue, 01 Dec 2026 13:28:52 GMT
+Content-Type: application/json
+Content-Length: 36
+Connection: keep-alive
+X-Served-By: modern
+Apigw-Requestid: HtS_TgyySwMEJzA=
+
+{"error": "customer_id is required"}
+[curl] http_code=400 time_total=0.698131s
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/health
+
+--- health route (no table read)
+$ curl -i https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/health
+HTTP/1.1 200 OK
+Date: Tue, 01 Dec 2026 13:28:53 GMT
+Content-Type: application/json
+Content-Length: 96
+Connection: keep-alive
+X-Served-By: none
+Apigw-Requestid: HtS_ajzmSwMEJEA=
+
+{"status": "ok", "function": "autoflow-proof-orders-api", "table": "autoflow-proof-order-views"}
+[curl] http_code=200 time_total=0.699272s
+
+get_function: runtime python3.12, handler orders.lambda_api.handler, memory 128 MB, timeout 10 s, code size 26742 bytes, state Active
+api routes: $default
+
+==== 2. CloudWatch Logs and metrics for the function ====
+  13:28:46.717  INIT_START Runtime Version: python:3.12.mainlinev2.v86	Runtime Version ARN: arn:aws:lambda:ap-southeast-2::runtime:9d15a516fef11563a8c452bd8d3fe5a5a120b73013e74783e925235557467534
+  13:28:47.053  START RequestId: 1cb8cc66-75cc-4b0b-ab5c-f27dbbb064bd Version: $LATEST
+  13:28:47.874  [INFO]	2026-12-01T13:28:47.874Z	1cb8cc66-75cc-4b0b-ab5c-f27dbbb064bd	Found credentials in environment variables.
+  13:28:49.733  [INFO]	2026-12-01T13:28:49.733Z	1cb8cc66-75cc-4b0b-ab5c-f27dbbb064bd	{"msg": "request", "route": "GET /orders/{order_id}", "side": "modern", "status": 200, "ms": 2679.18}
+  13:28:49.752  END RequestId: 1cb8cc66-75cc-4b0b-ab5c-f27dbbb064bd
+  13:28:49.753  REPORT RequestId: 1cb8cc66-75cc-4b0b-ab5c-f27dbbb064bd	Duration: 2699.20 ms	Billed Duration: 3032 ms	Memory Size: 128 MB	Max Memory Used: 90 MB	Init Duration: 332.05 ms
+  13:28:50.461  START RequestId: e2db8693-1fca-49cd-b4b9-1ab13e711a7b Version: $LATEST
+  13:28:50.474  [INFO]	2026-12-01T13:28:50.474Z	e2db8693-1fca-49cd-b4b9-1ab13e711a7b	{"msg": "request", "route": "GET /orders/{order_id}", "side": "modern", "status": 200, "ms": 12.46}
+  13:28:50.492  END RequestId: e2db8693-1fca-49cd-b4b9-1ab13e711a7b
+  13:28:50.492  REPORT RequestId: e2db8693-1fca-49cd-b4b9-1ab13e711a7b	Duration: 30.83 ms	Billed Duration: 31 ms	Memory Size: 128 MB	Max Memory Used: 90 MB
+  13:28:51.193  START RequestId: eb07b705-4ba1-4e3c-9625-346b97e892a4 Version: $LATEST
+  13:28:51.194  [INFO]	2026-12-01T13:28:51.194Z	eb07b705-4ba1-4e3c-9625-346b97e892a4	{"msg": "request", "route": "GET /customers/{customer_id}/orders", "side": "legacy", "status": 200, "ms": 0.06}
+  13:28:51.195  END RequestId: eb07b705-4ba1-4e3c-9625-346b97e892a4
+  13:28:51.195  REPORT RequestId: eb07b705-4ba1-4e3c-9625-346b97e892a4	Duration: 1.60 ms	Billed Duration: 2 ms	Memory Size: 128 MB	Max Memory Used: 90 MB
+  13:28:51.900  START RequestId: c71b6507-5c13-4711-8527-b8fb3996880a Version: $LATEST
+  13:28:51.912  [INFO]	2026-12-01T13:28:51.912Z	c71b6507-5c13-4711-8527-b8fb3996880a	{"msg": "request", "route": "GET /orders/{order_id}", "side": "modern", "status": 404, "ms": 11.14}
+  13:28:51.932  END RequestId: c71b6507-5c13-4711-8527-b8fb3996880a
+  13:28:51.932  REPORT RequestId: c71b6507-5c13-4711-8527-b8fb3996880a	Duration: 31.87 ms	Billed Duration: 32 ms	Memory Size: 128 MB	Max Memory Used: 90 MB
+  13:28:52.624  START RequestId: 147305de-c21a-40b3-84ff-380ec5872567 Version: $LATEST
+  13:28:52.625  [INFO]	2026-12-01T13:28:52.625Z	147305de-c21a-40b3-84ff-380ec5872567	{"msg": "request", "route": "GET /orders/{order_id}", "side": "modern", "status": 400, "ms": 0.04}
+  13:28:52.626  END RequestId: 147305de-c21a-40b3-84ff-380ec5872567
+  13:28:52.626  REPORT RequestId: 147305de-c21a-40b3-84ff-380ec5872567	Duration: 1.68 ms	Billed Duration: 2 ms	Memory Size: 128 MB	Max Memory Used: 90 MB
+  13:28:53.339  START RequestId: 3302d5ac-b11c-4911-a0cb-c8e0d0402983 Version: $LATEST
+  13:28:53.339  [INFO]	2026-12-01T13:28:53.339Z	3302d5ac-b11c-4911-a0cb-c8e0d0402983	{"msg": "request", "route": "health", "side": "none", "status": 200, "ms": 0.03}
+  13:28:53.341  END RequestId: 3302d5ac-b11c-4911-a0cb-c8e0d0402983
+  13:28:53.341  REPORT RequestId: 3302d5ac-b11c-4911-a0cb-c8e0d0402983	Duration: 1.52 ms	Billed Duration: 2 ms	Memory Size: 128 MB	Max Memory Used: 90 MB
+
+Invocations and Errors for the function (CloudWatch metrics lag; read for up to 4 minutes):
+  Invocations sum 6, Errors sum 0
+
+==== 3. EC2 instance in a locked down security group ====
+instance i-0e15f00da00f54b91: t3.micro, state running, AZ ap-southeast-2b, IMDSv2 required: True
+security group autoflow-proof-instance: ingress [('tcp', 8080, 8080, ['<my public address>/32'])], egress rules 0
+
+$ curl -sS --max-time 4 http://32.237.91.217:8080/health
+first answer from the instance after 0 s of polling (attempt 1)
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ http://32.237.91.217:8080/health
+
+--- instance health route
+$ curl -i http://32.237.91.217:8080/health
+HTTP/1.0 200 OK
+Server: BaseHTTP/0.6 Python/3.9.25
+Date: Tue, 01 Dec 2026 13:29:48 GMT
+Content-Type: application/json
+Content-Length: 190
+
+{"status": "ok", "service": "autoflow-pro aws-compute proof", "instance_id": "i-0e15f00da00f54b91", "instance_type": "t3.micro", "availability_zone": "ap-southeast-2b", "uptime_seconds": 79}
+[curl] http_code=200 time_total=0.448289s
+
+$ curl -sS -i --max-time 15 -w 
+[curl] http_code=%{http_code} time_total=%{time_total}s
+ http://32.237.91.217:8080/
+
+--- instance page
+$ curl -i http://32.237.91.217:8080/
+HTTP/1.0 200 OK
+Server: BaseHTTP/0.6 Python/3.9.25
+Date: Tue, 01 Dec 2026 13:29:48 GMT
+Content-Type: text/html
+Content-Length: 111
+
+<!doctype html><title>autoflow-pro</title><h1>autoflow-pro</h1><p>Served from an EC2 instance. See /health.</p>
+[curl] http_code=200 time_total=0.443430s
+
+Port 22 from here (no SSH rule exists, expect a timeout):
+
+$ curl -sS --max-time 6 telnet://32.237.91.217:22
+  curl exit code 28 (curl: (28) Connection timed out after 6003 milliseconds)
+
+==== Destroy ====
+
+$ terraform destroy -input=false -no-color -auto-approve -var allowed_cidr=<my public address>/32
+data.archive_file.function: Reading...
+data.archive_file.function: Read complete after 0s [id=f631a22c575d6f767e4a0f097a4e5c9424879ffc]
+data.aws_iam_policy_document.assume_lambda: Reading...
+data.aws_ssm_parameter.al2023[0]: Reading...
+data.aws_iam_policy_document.assume_lambda: Read complete after 0s [id=2690255455]
+aws_cloudwatch_log_group.function: Refreshing state... [id=/aws/lambda/autoflow-proof-orders-api]
+aws_apigatewayv2_api.orders: Refreshing state... [id=56gmppwf89]
+aws_vpc.this: Refreshing state... [id=vpc-08b99d581d1fb8825]
+aws_iam_role.function: Refreshing state... [id=autoflow-proof-orders-api-role]
+aws_dynamodb_table.views: Refreshing state... [id=autoflow-proof-order-views]
+data.aws_ssm_parameter.al2023[0]: Read complete after 1s [id=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64]
+aws_apigatewayv2_stage.default: Refreshing state... [id=$default]
+aws_dynamodb_table_item.seed["cust-100/ord-1001"]: Refreshing state... [id=autoflow-proof-order-views,cust-100,ord-1001]
+aws_dynamodb_table_item.seed["cust-200/ord-2001"]: Refreshing state... [id=autoflow-proof-order-views,cust-200,ord-2001]
+aws_dynamodb_table_item.seed["cust-100/ord-1002"]: Refreshing state... [id=autoflow-proof-order-views,cust-100,ord-1002]
+data.aws_iam_policy_document.function: Reading...
+data.aws_iam_policy_document.function: Read complete after 0s [id=1990944057]
+aws_internet_gateway.this: Refreshing state... [id=igw-02863f1551108b1da]
+aws_security_group.instance: Refreshing state... [id=sg-030900141c60f93f4]
+aws_subnet.public: Refreshing state... [id=subnet-0616383a89e753b86]
+aws_iam_role_policy.function: Refreshing state... [id=autoflow-proof-orders-api-role:autoflow-proof-orders-api-access]
+aws_route_table.public: Refreshing state... [id=rtb-0eb7e9fb82f413025]
+aws_vpc_security_group_ingress_rule.page: Refreshing state... [id=sgr-03261a6eedce3d220]
+aws_lambda_function.orders_api: Refreshing state... [id=autoflow-proof-orders-api]
+aws_route_table_association.public: Refreshing state... [id=rtbassoc-0e220f6369d7dd4f1]
+aws_instance.web: Refreshing state... [id=i-0e15f00da00f54b91]
+aws_lambda_permission.apigw: Refreshing state... [id=AllowHttpApiInvoke]
+aws_apigatewayv2_integration.orders: Refreshing state... [id=h9baew9]
+aws_apigatewayv2_route.default: Refreshing state... [id=k8wnb9o]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # aws_apigatewayv2_api.orders will be destroyed
+  - resource "aws_apigatewayv2_api" "orders" {
+      - api_endpoint                 = "https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com" -> null
+      - api_key_selection_expression = "$request.header.x-api-key" -> null
+      - arn                          = "arn:aws:apigateway:ap-southeast-2::/apis/56gmppwf89" -> null
+      - disable_execute_api_endpoint = false -> null
+      - execution_arn                = "arn:aws:execute-api:ap-southeast-2:<account id>:56gmppwf89" -> null
+      - id                           = "56gmppwf89" -> null
+      - ip_address_type              = "ipv4" -> null
+      - name                         = "autoflow-proof-orders-http" -> null
+      - protocol_type                = "HTTP" -> null
+      - region                       = "ap-southeast-2" -> null
+      - route_selection_expression   = "$request.method $request.path" -> null
+      - tags                         = {} -> null
+      - tags_all                     = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # aws_apigatewayv2_integration.orders will be destroyed
+  - resource "aws_apigatewayv2_integration" "orders" {
+      - api_id                                    = "56gmppwf89" -> null
+      - connection_type                           = "INTERNET" -> null
+      - id                                        = "h9baew9" -> null
+      - integration_method                        = "POST" -> null
+      - integration_type                          = "AWS_PROXY" -> null
+      - integration_uri                           = "arn:aws:apigateway:ap-southeast-2:lambda:path/2015-03-31/functions/arn:aws:lambda:ap-southeast-2:<account id>:function:autoflow-proof-orders-api/invocations" -> null
+      - payload_format_version                    = "2.0" -> null
+      - region                                    = "ap-southeast-2" -> null
+      - request_parameters                        = {} -> null
+      - request_templates                         = {} -> null
+      - timeout_milliseconds                      = 30000 -> null
+        # (8 unchanged attributes hidden)
+    }
+
+  # aws_apigatewayv2_route.default will be destroyed
+  - resource "aws_apigatewayv2_route" "default" {
+      - api_id                              = "56gmppwf89" -> null
+      - api_key_required                    = false -> null
+      - authorization_scopes                = [] -> null
+      - authorization_type                  = "NONE" -> null
+      - id                                  = "k8wnb9o" -> null
+      - region                              = "ap-southeast-2" -> null
+      - request_models                      = {} -> null
+      - route_key                           = "$default" -> null
+      - target                              = "integrations/h9baew9" -> null
+        # (4 unchanged attributes hidden)
+    }
+
+  # aws_apigatewayv2_stage.default will be destroyed
+  - resource "aws_apigatewayv2_stage" "default" {
+      - api_id                = "56gmppwf89" -> null
+      - arn                   = "arn:aws:apigateway:ap-southeast-2::/apis/56gmppwf89/stages/$default" -> null
+      - auto_deploy           = true -> null
+      - deployment_id         = "72r8hm" -> null
+      - execution_arn         = "arn:aws:execute-api:ap-southeast-2:<account id>:56gmppwf89/$default" -> null
+      - id                    = "$default" -> null
+      - invoke_url            = "https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com/" -> null
+      - name                  = "$default" -> null
+      - region                = "ap-southeast-2" -> null
+      - stage_variables       = {} -> null
+      - tags                  = {} -> null
+      - tags_all              = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+        # (2 unchanged attributes hidden)
+
+      - default_route_settings {
+          - data_trace_enabled       = false -> null
+          - detailed_metrics_enabled = false -> null
+          - throttling_burst_limit   = 20 -> null
+          - throttling_rate_limit    = 10 -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # aws_cloudwatch_log_group.function will be destroyed
+  - resource "aws_cloudwatch_log_group" "function" {
+      - arn                         = "arn:aws:logs:ap-southeast-2:<account id>:log-group:/aws/lambda/autoflow-proof-orders-api" -> null
+      - deletion_protection_enabled = false -> null
+      - id                          = "/aws/lambda/autoflow-proof-orders-api" -> null
+      - log_group_class             = "STANDARD" -> null
+      - name                        = "/aws/lambda/autoflow-proof-orders-api" -> null
+      - region                      = "ap-southeast-2" -> null
+      - retention_in_days           = 1 -> null
+      - skip_destroy                = false -> null
+      - tags                        = {} -> null
+      - tags_all                    = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # aws_dynamodb_table.views will be destroyed
+  - resource "aws_dynamodb_table" "views" {
+      - arn                         = "arn:aws:dynamodb:ap-southeast-2:<account id>:table/autoflow-proof-order-views" -> null
+      - billing_mode                = "PAY_PER_REQUEST" -> null
+      - deletion_protection_enabled = false -> null
+      - hash_key                    = "customer_id" -> null
+      - id                          = "autoflow-proof-order-views" -> null
+      - name                        = "autoflow-proof-order-views" -> null
+      - range_key                   = "order_id" -> null
+      - read_capacity               = 0 -> null
+      - region                      = "ap-southeast-2" -> null
+      - stream_enabled              = false -> null
+      - table_class                 = "STANDARD" -> null
+      - tags                        = {} -> null
+      - tags_all                    = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - write_capacity              = 0 -> null
+        # (3 unchanged attributes hidden)
+
+      - attribute {
+          - name = "customer_id" -> null
+          - type = "S" -> null
+        }
+      - attribute {
+          - name = "order_id" -> null
+          - type = "S" -> null
+        }
+      - attribute {
+          - name = "status" -> null
+          - type = "S" -> null
+        }
+
+      - global_secondary_index {
+          - hash_key           = "status" -> null
+          - name               = "by_status" -> null
+          - non_key_attributes = [] -> null
+          - projection_type    = "ALL" -> null
+          - range_key          = "order_id" -> null
+          - read_capacity      = 0 -> null
+          - write_capacity     = 0 -> null
+
+          - key_schema {
+              - attribute_name = "status" -> null
+              - key_type       = "HASH" -> null
+            }
+          - key_schema {
+              - attribute_name = "order_id" -> null
+              - key_type       = "RANGE" -> null
+            }
+        }
+
+      - point_in_time_recovery {
+          - enabled                 = false -> null
+          - recovery_period_in_days = 0 -> null
+        }
+
+      - ttl {
+          - enabled        = false -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # aws_dynamodb_table_item.seed["cust-100/ord-1001"] will be destroyed
+  - resource "aws_dynamodb_table_item" "seed" {
+      - hash_key        = "customer_id" -> null
+      - hash_key_value  = "cust-100" -> null
+      - id              = "autoflow-proof-order-views,cust-100,ord-1001" -> null
+      - item            = jsonencode(
+            {
+              - created_at  = {
+                  - S = "2026-12-01"
+                }
+              - customer_id = {
+                  - S = "cust-100"
+                }
+              - line_count  = {
+                  - N = "1"
+                }
+              - order_id    = {
+                  - S = "ord-1001"
+                }
+              - status      = {
+                  - S = "CONFIRMED"
+                }
+              - total_cents = {
+                  - N = "4599"
+                }
+              - version     = {
+                  - N = "1"
+                }
+            }
+        ) -> null
+      - range_key       = "order_id" -> null
+      - range_key_value = "ord-1001" -> null
+      - region          = "ap-southeast-2" -> null
+      - table_name      = "autoflow-proof-order-views" -> null
+    }
+
+  # aws_dynamodb_table_item.seed["cust-100/ord-1002"] will be destroyed
+  - resource "aws_dynamodb_table_item" "seed" {
+      - hash_key        = "customer_id" -> null
+      - hash_key_value  = "cust-100" -> null
+      - id              = "autoflow-proof-order-views,cust-100,ord-1002" -> null
+      - item            = jsonencode(
+            {
+              - created_at  = {
+                  - S = "2026-12-01"
+                }
+              - customer_id = {
+                  - S = "cust-100"
+                }
+              - line_count  = {
+                  - N = "1"
+                }
+              - order_id    = {
+                  - S = "ord-1002"
+                }
+              - status      = {
+                  - S = "PENDING"
+                }
+              - total_cents = {
+                  - N = "1250"
+                }
+              - version     = {
+                  - N = "1"
+                }
+            }
+        ) -> null
+      - range_key       = "order_id" -> null
+      - range_key_value = "ord-1002" -> null
+      - region          = "ap-southeast-2" -> null
+      - table_name      = "autoflow-proof-order-views" -> null
+    }
+
+  # aws_dynamodb_table_item.seed["cust-200/ord-2001"] will be destroyed
+  - resource "aws_dynamodb_table_item" "seed" {
+      - hash_key        = "customer_id" -> null
+      - hash_key_value  = "cust-200" -> null
+      - id              = "autoflow-proof-order-views,cust-200,ord-2001" -> null
+      - item            = jsonencode(
+            {
+              - created_at  = {
+                  - S = "2026-12-01"
+                }
+              - customer_id = {
+                  - S = "cust-200"
+                }
+              - line_count  = {
+                  - N = "1"
+                }
+              - order_id    = {
+                  - S = "ord-2001"
+                }
+              - status      = {
+                  - S = "CANCELLED"
+                }
+              - total_cents = {
+                  - N = "9900"
+                }
+              - version     = {
+                  - N = "1"
+                }
+            }
+        ) -> null
+      - range_key       = "order_id" -> null
+      - range_key_value = "ord-2001" -> null
+      - region          = "ap-southeast-2" -> null
+      - table_name      = "autoflow-proof-order-views" -> null
+    }
+
+  # aws_iam_role.function will be destroyed
+  - resource "aws_iam_role" "function" {
+      - arn                   = "arn:aws:iam::<account id>:role/autoflow-proof-orders-api-role" -> null
+      - assume_role_policy    = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "sts:AssumeRole"
+                      - Effect    = "Allow"
+                      - Principal = {
+                          - Service = "lambda.amazonaws.com"
+                        }
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - create_date           = "2026-12-01T13:28:02Z" -> null
+      - force_detach_policies = false -> null
+      - id                    = "autoflow-proof-orders-api-role" -> null
+      - managed_policy_arns   = [] -> null
+      - max_session_duration  = 3600 -> null
+      - name                  = "autoflow-proof-orders-api-role" -> null
+      - path                  = "/" -> null
+      - tags                  = {} -> null
+      - tags_all              = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - unique_id             = "AROAVJQKF4GBJW3DPH674" -> null
+        # (3 unchanged attributes hidden)
+
+      - inline_policy {
+          - name   = "autoflow-proof-orders-api-access" -> null
+          - policy = jsonencode(
+                {
+                  - Statement = [
+                      - {
+                          - Action   = [
+                              - "logs:PutLogEvents",
+                              - "logs:CreateLogStream",
+                            ]
+                          - Effect   = "Allow"
+                          - Resource = "arn:aws:logs:ap-southeast-2:<account id>:log-group:/aws/lambda/autoflow-proof-orders-api:*"
+                        },
+                      - {
+                          - Action   = [
+                              - "dynamodb:Query",
+                              - "dynamodb:GetItem",
+                            ]
+                          - Effect   = "Allow"
+                          - Resource = [
+                              - "arn:aws:dynamodb:ap-southeast-2:<account id>:table/autoflow-proof-order-views/index/*",
+                              - "arn:aws:dynamodb:ap-southeast-2:<account id>:table/autoflow-proof-order-views",
+                            ]
+                        },
+                    ]
+                  - Version   = "2012-10-17"
+                }
+            ) -> null
+        }
+    }
+
+  # aws_iam_role_policy.function will be destroyed
+  - resource "aws_iam_role_policy" "function" {
+      - id          = "autoflow-proof-orders-api-role:autoflow-proof-orders-api-access" -> null
+      - name        = "autoflow-proof-orders-api-access" -> null
+      - policy      = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action   = [
+                          - "logs:PutLogEvents",
+                          - "logs:CreateLogStream",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = "arn:aws:logs:ap-southeast-2:<account id>:log-group:/aws/lambda/autoflow-proof-orders-api:*"
+                    },
+                  - {
+                      - Action   = [
+                          - "dynamodb:Query",
+                          - "dynamodb:GetItem",
+                        ]
+                      - Effect   = "Allow"
+                      - Resource = [
+                          - "arn:aws:dynamodb:ap-southeast-2:<account id>:table/autoflow-proof-order-views/index/*",
+                          - "arn:aws:dynamodb:ap-southeast-2:<account id>:table/autoflow-proof-order-views",
+                        ]
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - role        = "autoflow-proof-orders-api-role" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # aws_instance.web will be destroyed
+  - resource "aws_instance" "web" {
+      - ami                                  = (sensitive value) -> null
+      - arn                                  = "arn:aws:ec2:ap-southeast-2:<account id>:instance/i-0e15f00da00f54b91" -> null
+      - associate_public_ip_address          = true -> null
+      - availability_zone                    = "ap-southeast-2b" -> null
+      - disable_api_stop                     = false -> null
+      - disable_api_termination              = false -> null
+      - ebs_optimized                        = false -> null
+      - force_destroy                        = false -> null
+      - get_password_data                    = false -> null
+      - hibernation                          = false -> null
+      - id                                   = "i-0e15f00da00f54b91" -> null
+      - instance_initiated_shutdown_behavior = "stop" -> null
+      - instance_state                       = "running" -> null
+      - instance_type                        = "t3.micro" -> null
+      - ipv6_address_count                   = 0 -> null
+      - ipv6_addresses                       = [] -> null
+      - monitoring                           = false -> null
+      - placement_partition_number           = 0 -> null
+      - primary_network_interface_id         = "eni-01d5d672010fbe7b2" -> null
+      - private_dns                          = "ip-10-30-0-68.ap-southeast-2.compute.internal" -> null
+      - private_ip                           = "10.30.0.68" -> null
+      - public_ip                            = "32.237.91.217" -> null
+      - region                               = "ap-southeast-2" -> null
+      - secondary_private_ips                = [] -> null
+      - security_groups                      = [] -> null
+      - source_dest_check                    = true -> null
+      - subnet_id                            = "subnet-0616383a89e753b86" -> null
+      - tags                                 = {
+          - "Name" = "autoflow-proof-web"
+        } -> null
+      - tags_all                             = {
+          - "ManagedBy" = "terraform"
+          - "Name"      = "autoflow-proof-web"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - tenancy                              = "default" -> null
+      - user_data                            = <<-EOT
+            #!/bin/bash
+            set -euo pipefail
+            mkdir -p /opt/autoflow
+            cat > /opt/autoflow/health_server.py <<'PYEOF'
+            """A page and a health route for the EC2 proof of deploy/aws-compute. Standard library only: the instance installs nothing.
+            
+            GET /        a small HTML page
+            GET /health  JSON with the status, the instance id, the instance type, the availability zone and the seconds up,
+                         read from the instance metadata service (IMDSv2), so the answer shows the request reached that instance
+            """
+            import json
+            import os
+            import time
+            import urllib.request
+            from http.server import BaseHTTPRequestHandler, HTTPServer
+            
+            STARTED = time.time()
+            PORT = int(os.environ.get("PORT", "8080"))
+            IMDS = "http://169.254.169.254/latest"
+            
+            
+            def metadata(path):
+                token_request = urllib.request.Request(f"{IMDS}/api/token", method="PUT", headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"})
+                token = urllib.request.urlopen(token_request, timeout=2).read().decode()
+                return urllib.request.urlopen(urllib.request.Request(f"{IMDS}/meta-data/{path}", headers={"X-aws-ec2-metadata-token": token}), timeout=2).read().decode()
+            
+            
+            def health():
+                return {
+                    "status": "ok",
+                    "service": "autoflow-pro aws-compute proof",
+                    "instance_id": metadata("instance-id"),
+                    "instance_type": metadata("instance-type"),
+                    "availability_zone": metadata("placement/availability-zone"),
+                    "uptime_seconds": int(time.time() - STARTED),
+                }
+            
+            
+            class Handler(BaseHTTPRequestHandler):
+                def _send(self, status, body, kind):
+                    data = body.encode()
+                    self.send_response(status)
+                    self.send_header("Content-Type", kind)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+            
+                def do_GET(self):  # noqa: N802
+                    if self.path == "/health":
+                        self._send(200, json.dumps(health()), "application/json")
+                    elif self.path == "/":
+                        self._send(200, "<!doctype html><title>autoflow-pro</title><h1>autoflow-pro</h1><p>Served from an EC2 instance. See /health.</p>", "text/html")
+                    else:
+                        self._send(404, json.dumps({"error": "not found"}), "application/json")
+            
+            
+            if __name__ == "__main__":
+                HTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+            
+            PYEOF
+            cat > /etc/systemd/system/autoflow-health.service <<'UNITEOF'
+            [Unit]
+            Description=autoflow-pro health page
+            After=network.target
+            
+            [Service]
+            Environment=PORT=8080
+            ExecStart=/usr/bin/python3 /opt/autoflow/health_server.py
+            DynamicUser=yes
+            Restart=always
+            
+            [Install]
+            WantedBy=multi-user.target
+            UNITEOF
+            systemctl daemon-reload
+            systemctl enable --now autoflow-health.service
+        EOT -> null
+      - user_data_replace_on_change          = true -> null
+      - vpc_security_group_ids               = [
+          - "sg-030900141c60f93f4",
+        ] -> null
+        # (10 unchanged attributes hidden)
+
+      - capacity_reservation_specification {
+          - capacity_reservation_preference = "open" -> null
+        }
+
+      - cpu_options {
+          - core_count            = 1 -> null
+          - threads_per_core      = 2 -> null
+            # (2 unchanged attributes hidden)
+        }
+
+      - credit_specification {
+          - cpu_credits = "unlimited" -> null
+        }
+
+      - enclave_options {
+          - enabled = false -> null
+        }
+
+      - maintenance_options {
+          - auto_recovery = "default" -> null
+        }
+
+      - metadata_options {
+          - http_endpoint               = "enabled" -> null
+          - http_protocol_ipv6          = "disabled" -> null
+          - http_put_response_hop_limit = 2 -> null
+          - http_tokens                 = "required" -> null
+          - instance_metadata_tags      = "disabled" -> null
+        }
+
+      - primary_network_interface {
+          - delete_on_termination = true -> null
+          - network_interface_id  = "eni-01d5d672010fbe7b2" -> null
+        }
+
+      - private_dns_name_options {
+          - enable_resource_name_dns_a_record    = false -> null
+          - enable_resource_name_dns_aaaa_record = false -> null
+          - hostname_type                        = "ip-name" -> null
+        }
+
+      - root_block_device {
+          - delete_on_termination = true -> null
+          - device_name           = "/dev/xvda" -> null
+          - encrypted             = true -> null
+          - iops                  = 3000 -> null
+          - kms_key_id            = "arn:aws:kms:ap-southeast-2:<account id>:key/181763ac-07ae-4637-93d7-f9d7375133db" -> null
+          - tags                  = {} -> null
+          - tags_all              = {
+              - "ManagedBy" = "terraform"
+              - "Project"   = "autoflow-pro"
+              - "Stack"     = "aws-compute"
+            } -> null
+          - throughput            = 125 -> null
+          - volume_id             = "vol-0e4d98a973c8ff1a6" -> null
+          - volume_size           = 8 -> null
+          - volume_type           = "gp3" -> null
+        }
+    }
+
+  # aws_internet_gateway.this will be destroyed
+  - resource "aws_internet_gateway" "this" {
+      - arn      = "arn:aws:ec2:ap-southeast-2:<account id>:internet-gateway/igw-02863f1551108b1da" -> null
+      - id       = "igw-02863f1551108b1da" -> null
+      - owner_id = "<account id>" -> null
+      - region   = "ap-southeast-2" -> null
+      - tags     = {} -> null
+      - tags_all = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - vpc_id   = "vpc-08b99d581d1fb8825" -> null
+    }
+
+  # aws_lambda_function.orders_api will be destroyed
+  - resource "aws_lambda_function" "orders_api" {
+      - architectures                  = [
+          - "x86_64",
+        ] -> null
+      - arn                            = "arn:aws:lambda:ap-southeast-2:<account id>:function:autoflow-proof-orders-api" -> null
+      - code_sha256                    = "ZheZeeAb9AI0Ifv70axstRzjiCW+F65sSrxbGelShU4=" -> null
+      - filename                       = "./build/function.zip" -> null
+      - function_name                  = "autoflow-proof-orders-api" -> null
+      - handler                        = "orders.lambda_api.handler" -> null
+      - id                             = "autoflow-proof-orders-api" -> null
+      - invoke_arn                     = "arn:aws:apigateway:ap-southeast-2:lambda:path/2015-03-31/functions/arn:aws:lambda:ap-southeast-2:<account id>:function:autoflow-proof-orders-api/invocations" -> null
+      - last_modified                  = "2026-12-01T13:28:34.492+0000" -> null
+      - layers                         = [] -> null
+      - memory_size                    = 128 -> null
+      - package_type                   = "Zip" -> null
+      - publish                        = false -> null
+      - qualified_arn                  = "arn:aws:lambda:ap-southeast-2:<account id>:function:autoflow-proof-orders-api:$LATEST" -> null
+      - qualified_invoke_arn           = "arn:aws:apigateway:ap-southeast-2:lambda:path/2015-03-31/functions/arn:aws:lambda:ap-southeast-2:<account id>:function:autoflow-proof-orders-api:$LATEST/invocations" -> null
+      - region                         = "ap-southeast-2" -> null
+      - reserved_concurrent_executions = -1 -> null
+      - response_streaming_invoke_arn  = "arn:aws:apigateway:ap-southeast-2:lambda:path/2021-11-15/functions/arn:aws:lambda:ap-southeast-2:<account id>:function:autoflow-proof-orders-api/response-streaming-invocations" -> null
+      - role                           = "arn:aws:iam::<account id>:role/autoflow-proof-orders-api-role" -> null
+      - runtime                        = "python3.12" -> null
+      - skip_destroy                   = false -> null
+      - source_code_hash               = "ZheZeeAb9AI0Ifv70axstRzjiCW+F65sSrxbGelShU4=" -> null
+      - source_code_size               = 26742 -> null
+      - tags                           = {} -> null
+      - tags_all                       = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - timeout                        = 10 -> null
+      - version                        = "$LATEST" -> null
+        # (7 unchanged attributes hidden)
+
+      - environment {
+          - variables = {
+              - "ROUTE_MODES" = jsonencode(
+                    {
+                      - "GET /customers/{customer_id}/orders" = "legacy"
+                      - "GET /orders/{order_id}"              = "modern"
+                    }
+                )
+              - "VIEW_TABLE"  = "autoflow-proof-order-views"
+            } -> null
+        }
+
+      - ephemeral_storage {
+          - size = 512 -> null
+        }
+
+      - logging_config {
+          - log_format            = "Text" -> null
+          - log_group             = "/aws/lambda/autoflow-proof-orders-api" -> null
+            # (2 unchanged attributes hidden)
+        }
+
+      - tracing_config {
+          - mode = "PassThrough" -> null
+        }
+    }
+
+  # aws_lambda_permission.apigw will be destroyed
+  - resource "aws_lambda_permission" "apigw" {
+      - action              = "lambda:InvokeFunction" -> null
+      - function_name       = "autoflow-proof-orders-api" -> null
+      - id                  = "AllowHttpApiInvoke" -> null
+      - principal           = "apigateway.amazonaws.com" -> null
+      - region              = "ap-southeast-2" -> null
+      - source_arn          = "arn:aws:execute-api:ap-southeast-2:<account id>:56gmppwf89/*/*" -> null
+      - statement_id        = "AllowHttpApiInvoke" -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # aws_route_table.public will be destroyed
+  - resource "aws_route_table" "public" {
+      - arn              = "arn:aws:ec2:ap-southeast-2:<account id>:route-table/rtb-0eb7e9fb82f413025" -> null
+      - id               = "rtb-0eb7e9fb82f413025" -> null
+      - owner_id         = "<account id>" -> null
+      - propagating_vgws = [] -> null
+      - region           = "ap-southeast-2" -> null
+      - route            = [
+          - {
+              - cidr_block                 = "0.0.0.0/0"
+              - gateway_id                 = "igw-02863f1551108b1da"
+                # (12 unchanged attributes hidden)
+            },
+        ] -> null
+      - tags             = {} -> null
+      - tags_all         = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - vpc_id           = "vpc-08b99d581d1fb8825" -> null
+    }
+
+  # aws_route_table_association.public will be destroyed
+  - resource "aws_route_table_association" "public" {
+      - id             = "rtbassoc-0e220f6369d7dd4f1" -> null
+      - region         = "ap-southeast-2" -> null
+      - route_table_id = "rtb-0eb7e9fb82f413025" -> null
+      - subnet_id      = "subnet-0616383a89e753b86" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # aws_security_group.instance will be destroyed
+  - resource "aws_security_group" "instance" {
+      - arn                    = "arn:aws:ec2:ap-southeast-2:<account id>:security-group/sg-030900141c60f93f4" -> null
+      - description            = "One port from one address, nothing else in or out" -> null
+      - egress                 = [] -> null
+      - id                     = "sg-030900141c60f93f4" -> null
+      - ingress                = [
+          - {
+              - cidr_blocks      = [
+                  - "<my public address>/32",
+                ]
+              - description      = "page and health route, from the one allowed address"
+              - from_port        = 8080
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = []
+              - self             = false
+              - to_port          = 8080
+            },
+        ] -> null
+      - name                   = "autoflow-proof-instance" -> null
+      - owner_id               = "<account id>" -> null
+      - region                 = "ap-southeast-2" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {} -> null
+      - tags_all               = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - vpc_id                 = "vpc-08b99d581d1fb8825" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # aws_subnet.public will be destroyed
+  - resource "aws_subnet" "public" {
+      - arn                                            = "arn:aws:ec2:ap-southeast-2:<account id>:subnet/subnet-0616383a89e753b86" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "ap-southeast-2b" -> null
+      - availability_zone_id                           = "apse2-az3" -> null
+      - cidr_block                                     = "10.30.0.0/25" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-0616383a89e753b86" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = true -> null
+      - owner_id                                       = "<account id>" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "ap-southeast-2" -> null
+      - tags                                           = {
+          - "Name" = "autoflow-proof-public"
+        } -> null
+      - tags_all                                       = {
+          - "ManagedBy" = "terraform"
+          - "Name"      = "autoflow-proof-public"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - vpc_id                                         = "vpc-08b99d581d1fb8825" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # aws_vpc.this will be destroyed
+  - resource "aws_vpc" "this" {
+      - arn                                  = "arn:aws:ec2:ap-southeast-2:<account id>:vpc/vpc-08b99d581d1fb8825" -> null
+      - assign_generated_ipv6_cidr_block     = false -> null
+      - cidr_block                           = "10.30.0.0/24" -> null
+      - default_network_acl_id               = "acl-09d9c224acb01661c" -> null
+      - default_route_table_id               = "rtb-00a36ed3852928257" -> null
+      - default_security_group_id            = "sg-0d92f268d83f34dfb" -> null
+      - dhcp_options_id                      = "dopt-0b90ec8bb4db04560" -> null
+      - enable_dns_hostnames                 = false -> null
+      - enable_dns_support                   = true -> null
+      - enable_network_address_usage_metrics = false -> null
+      - id                                   = "vpc-08b99d581d1fb8825" -> null
+      - instance_tenancy                     = "default" -> null
+      - ipv6_netmask_length                  = 0 -> null
+      - main_route_table_id                  = "rtb-00a36ed3852928257" -> null
+      - network_firewall_association         = [] -> null
+      - owner_id                             = "<account id>" -> null
+      - region                               = "ap-southeast-2" -> null
+      - tags                                 = {
+          - "Name" = "autoflow-proof-vpc"
+        } -> null
+      - tags_all                             = {
+          - "ManagedBy" = "terraform"
+          - "Name"      = "autoflow-proof-vpc"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+        # (4 unchanged attributes hidden)
+    }
+
+  # aws_vpc_security_group_ingress_rule.page will be destroyed
+  - resource "aws_vpc_security_group_ingress_rule" "page" {
+      - arn                    = "arn:aws:ec2:ap-southeast-2:<account id>:security-group-rule/sgr-03261a6eedce3d220" -> null
+      - cidr_ipv4              = "<my public address>/32" -> null
+      - description            = "page and health route, from the one allowed address" -> null
+      - from_port              = 8080 -> null
+      - id                     = "sgr-03261a6eedce3d220" -> null
+      - ip_protocol            = "tcp" -> null
+      - region                 = "ap-southeast-2" -> null
+      - security_group_id      = "sg-030900141c60f93f4" -> null
+      - security_group_rule_id = "sgr-03261a6eedce3d220" -> null
+      - tags_all               = {
+          - "ManagedBy" = "terraform"
+          - "Project"   = "autoflow-pro"
+          - "Stack"     = "aws-compute"
+        } -> null
+      - to_port                = 8080 -> null
+    }
+
+Plan: 0 to add, 0 to change, 21 to destroy.
+
+Changes to Outputs:
+  - api_url       = "https://56gmppwf89.execute-api.ap-southeast-2.amazonaws.com" -> null
+  - function_name = "autoflow-proof-orders-api" -> null
+  - instance_id   = "i-0e15f00da00f54b91" -> null
+  - instance_url  = "http://32.237.91.217:8080" -> null
+  - log_group     = "/aws/lambda/autoflow-proof-orders-api" -> null
+  - view_table    = "autoflow-proof-order-views" -> null
+aws_route_table_association.public: Destroying... [id=rtbassoc-0e220f6369d7dd4f1]
+aws_dynamodb_table_item.seed["cust-100/ord-1002"]: Destroying... [id=autoflow-proof-order-views,cust-100,ord-1002]
+aws_dynamodb_table_item.seed["cust-200/ord-2001"]: Destroying... [id=autoflow-proof-order-views,cust-200,ord-2001]
+aws_apigatewayv2_route.default: Destroying... [id=k8wnb9o]
+aws_dynamodb_table_item.seed["cust-100/ord-1001"]: Destroying... [id=autoflow-proof-order-views,cust-100,ord-1001]
+aws_lambda_permission.apigw: Destroying... [id=AllowHttpApiInvoke]
+aws_vpc_security_group_ingress_rule.page: Destroying... [id=sgr-03261a6eedce3d220]
+aws_apigatewayv2_stage.default: Destroying... [id=$default]
+aws_instance.web: Destroying... [id=i-0e15f00da00f54b91]
+aws_dynamodb_table_item.seed["cust-100/ord-1002"]: Destruction complete after 0s
+aws_dynamodb_table_item.seed["cust-100/ord-1001"]: Destruction complete after 0s
+aws_dynamodb_table_item.seed["cust-200/ord-2001"]: Destruction complete after 0s
+aws_apigatewayv2_route.default: Destruction complete after 1s
+aws_apigatewayv2_integration.orders: Destroying... [id=h9baew9]
+aws_vpc_security_group_ingress_rule.page: Destruction complete after 1s
+aws_apigatewayv2_stage.default: Destruction complete after 1s
+aws_route_table_association.public: Destruction complete after 1s
+aws_lambda_permission.apigw: Destruction complete after 1s
+aws_route_table.public: Destroying... [id=rtb-0eb7e9fb82f413025]
+aws_apigatewayv2_integration.orders: Destruction complete after 0s
+aws_apigatewayv2_api.orders: Destroying... [id=56gmppwf89]
+aws_lambda_function.orders_api: Destroying... [id=autoflow-proof-orders-api]
+aws_apigatewayv2_api.orders: Destruction complete after 1s
+aws_route_table.public: Destruction complete after 1s
+aws_internet_gateway.this: Destroying... [id=igw-02863f1551108b1da]
+aws_lambda_function.orders_api: Destruction complete after 6s
+aws_iam_role_policy.function: Destroying... [id=autoflow-proof-orders-api-role:autoflow-proof-orders-api-access]
+aws_iam_role_policy.function: Destruction complete after 1s
+aws_cloudwatch_log_group.function: Destroying... [id=/aws/lambda/autoflow-proof-orders-api]
+aws_iam_role.function: Destroying... [id=autoflow-proof-orders-api-role]
+aws_dynamodb_table.views: Destroying... [id=autoflow-proof-order-views]
+aws_cloudwatch_log_group.function: Destruction complete after 0s
+aws_iam_role.function: Destruction complete after 1s
+aws_instance.web: Still destroying... [id=i-0e15f00da00f54b91, 00m10s elapsed]
+aws_internet_gateway.this: Still destroying... [id=igw-02863f1551108b1da, 00m10s elapsed]
+aws_dynamodb_table.views: Destruction complete after 7s
+aws_instance.web: Still destroying... [id=i-0e15f00da00f54b91, 00m20s elapsed]
+aws_internet_gateway.this: Destruction complete after 19s
+aws_instance.web: Destruction complete after 21s
+aws_security_group.instance: Destroying... [id=sg-030900141c60f93f4]
+aws_subnet.public: Destroying... [id=subnet-0616383a89e753b86]
+aws_subnet.public: Destruction complete after 1s
+aws_security_group.instance: Destruction complete after 1s
+aws_vpc.this: Destroying... [id=vpc-08b99d581d1fb8825]
+aws_vpc.this: Destruction complete after 1s
+
+Destroy complete! Resources: 21 destroyed.
+
+Account read back (ap-southeast-2, everything this stack names):
+  lambda functions named autoflow-proof*: none
+  HTTP APIs named autoflow-proof*: none
+  EC2 instances tagged Stack=aws-compute: [('i-0e15f00da00f54b91', 'terminated')]  (terminated ones stay listed by AWS for about an hour)
+  security groups named autoflow-proof-*: none
+  VPCs named autoflow-proof-vpc: none
+  DynamoDB tables named autoflow-proof*: none
+  log groups /aws/lambda/autoflow-proof*: none
+  IAM roles named autoflow-proof*: none
+
+After destroy: nothing left of this stack
+Whole-region read back, a second time and not by name (run by hand after the script, 2026-12-01T13:30:50Z)
+  lambda functions: none
+  HTTP APIs: none
+  EC2 instances not terminated: none
+  EBS volumes: none
+  Elastic IPs: none
+  NAT gateways not deleted: none
+  VPCs (default only expected): [('vpc-0ed50e8624eb2f162', 'default')]
+  security groups: ['default']
+  DynamoDB tables: none
+  CloudWatch log groups: ['/aws/eks/autoflow-pro/cluster'] (the one left is the EKS cluster log group from the 2026-11-07 run, not this stack)
+  IAM roles named autoflow*: none

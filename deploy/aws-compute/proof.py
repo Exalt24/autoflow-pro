@@ -96,6 +96,7 @@ def check_clean(session: boto3.Session) -> list[str]:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # terraform prints box drawing characters, a Windows console code page cannot
     session = boto3.Session(region_name=REGION)
     ident = session.client("sts").get_caller_identity()
     say(f"# {dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}  region {REGION}  account {ident['Account']}  caller {ident['Arn'].split('/')[-1]}")

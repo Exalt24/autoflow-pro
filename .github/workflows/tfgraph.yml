@@ -9,10 +9,14 @@ on:
     branches: [main]
     paths:
       - "deploy/aws/**"
+      - "deploy/aws-compute/**"
+      - "serverless/orders/**"
       - ".github/workflows/tfgraph.yml"
   pull_request:
     paths:
       - "deploy/aws/**"
+      - "deploy/aws-compute/**"
+      - "serverless/orders/**"
       - ".github/workflows/tfgraph.yml"
 
 concurrency:
@@ -57,6 +61,16 @@ jobs:
           (cd .. && terraform init -input=false -backend=false -no-color && terraform plan -input=false -no-color -lock=false -state="$RUNNER_TEMP/none.tfstate" -var-file=emulator.tfvars -var bucket_suffix=123456789012 -out="$RUNNER_TEMP/plan.tfplan" && terraform show -json "$RUNNER_TEMP/plan.tfplan" > "$RUNNER_TEMP/plan.json")
           go build -o "$RUNNER_TEMP/tfgraph" ./cmd/tfgraph
           "$RUNNER_TEMP/tfgraph" check "$RUNNER_TEMP/plan.json"
+      - name: terraform validate and plan of deploy/aws-compute (Lambda, API Gateway, EC2), then tfgraph check
+        run: |
+          go build -o "$RUNNER_TEMP/tfgraph" ./cmd/tfgraph
+          cd ../../aws-compute
+          terraform init -input=false -backend=false -no-color
+          terraform fmt -check -recursive -no-color
+          terraform validate -no-color
+          terraform plan -input=false -no-color -lock=false -state="$RUNNER_TEMP/none2.tfstate" -var offline_plan=true -var ami_id=ami-0123456789abcdef0 -var allowed_cidr=203.0.113.7/32 -out="$RUNNER_TEMP/compute.tfplan"
+          terraform show -json "$RUNNER_TEMP/compute.tfplan" > "$RUNNER_TEMP/compute.json"
+          "$RUNNER_TEMP/tfgraph" check "$RUNNER_TEMP/compute.json"
       - name: tfgraph check finds the widened policy and exits 1
         run: |
           go build -o "$RUNNER_TEMP/tfgraph" ./cmd/tfgraph

@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p /opt/autoflow
+cat > /opt/autoflow/health_server.py <<'PYEOF'
+${server_py}
+PYEOF
+cat > /etc/systemd/system/autoflow-health.service <<'UNITEOF'
+[Unit]
+Description=autoflow-pro health page
+After=network.target
+
+[Service]
+Environment=PORT=${port}
+ExecStart=/usr/bin/python3 /opt/autoflow/health_server.py
+DynamicUser=yes
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNITEOF
+systemctl daemon-reload
+systemctl enable --now autoflow-health.service

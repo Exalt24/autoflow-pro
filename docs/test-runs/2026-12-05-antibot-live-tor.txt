@@ -1,0 +1,29 @@
+PASS  this machine's own address is read and is not a Tor address
+PASS  session-a goes out through socks5://127.0.0.1:9351 and the echo page says Tor
+PASS  session-a keeps one address across two requests
+PASS  session-a does not leave from this machine's address
+      session-a: exit address 204.8.96.118
+PASS  session-b goes out through socks5://127.0.0.1:9352 and the echo page says Tor
+PASS  session-b keeps one address across two requests
+PASS  session-b does not leave from this machine's address
+      session-b: exit address 94.230.208.147
+PASS  session-c goes out through socks5://127.0.0.1:9353 and the echo page says Tor
+PASS  session-c keeps one address across two requests
+PASS  session-c does not leave from this machine's address
+      session-c: exit address 192.42.116.42
+PASS  three sessions left from three different addresses
+PASS  the first turn of the rotation is the dead proxy
+PASS  a session through the dead proxy fails with an error that names the proxy
+PASS  the next session is given a live proxy
+PASS  and it goes out through Tor
+PASS  the dead proxy is cooling down
+PASS  with every proxy cooling down the pool refuses; it does not hand back a direct connection
+PASS  worker execution run-1 read the echo page and it says Tor
+      run-1: exit address 204.8.96.118
+PASS  worker execution run-2 read the echo page and it says Tor
+      run-2: exit address 94.230.208.147
+PASS  worker execution run-3 read the echo page and it says Tor
+      run-3: exit address 192.42.116.42
+PASS  three worker executions left from three different addresses
+
+21 passed, 0 failed

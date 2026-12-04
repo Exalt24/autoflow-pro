@@ -1,0 +1,17 @@
+PASS  the old launch fails the user agent against build check
+PASS  the old launch fails the plugins check
+PASS  the old launch fails the window.chrome check
+PASS  the current profile for us-east fails no signal
+PASS  the us-east request carries the profile's user agent
+PASS  the us-east request carries the Accept-Language of its locale
+PASS  the current profile for de fails no signal
+PASS  the de request carries the profile's user agent
+PASS  the de request carries the Accept-Language of its locale
+PASS  the current profile for ph fails no signal
+PASS  the ph request carries the profile's user agent
+PASS  the ph request carries the Accept-Language of its locale
+PASS  the current profile for ch fails no signal
+PASS  the ch request carries the profile's user agent
+PASS  the ch request carries the Accept-Language of its locale
+
+15 passed, 0 failed

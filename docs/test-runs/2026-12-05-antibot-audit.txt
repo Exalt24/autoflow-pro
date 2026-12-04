@@ -1,0 +1,41 @@
+Antibot audit, run 2026-12-05 on Windows 11, Playwright 1.65.1, Chromium 156 (full build and the default headless shell), this machine's own GPU.
+Command: npx tsx tests/antibot-audit.ts --profile both --external
+legacy = the launch AutomationEngine used before src/antibot (default headless shell, hard-coded Chrome 120 user agent, the old flag list). current = buildProfile + launchOptionsFor.
+
+=== profile legacy, headless ===
+ok    webdriver: navigator.webdriver is false
+ok    headless-ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+FAIL  ua-matches-browser: user agent says Chrome 120, the browser is 156
+ok    ua-platform-matches-navigator: user agent says Win, navigator.platform is Win32
+ok    ua-data-brands: userAgentData brands: not exposed
+ok    languages: en-US of [en-US]
+ok    locale: en-US against en-US
+FAIL  plugins: 0 plugins
+FAIL  chrome-object: window.chrome missing
+ok    notification-permission: Notification.permission denied, permissions.query denied
+ok    window-size: outer 1920x1080, inner 1920x1080
+ok    screen-size: screen 1920x1080, inner 1920x1080
+ok    cores: 16 logical cores
+ok    timezone: America/New_York against America/New_York
+ok    webgl-renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+signals: 11 ok, 3 failed of 14
+sannysoft: 24 passed, 6 failed | Chrome (New) missing (failed) | Plugins Length (Old) 0 | Plugins is of type PluginArray failed | WebGL Renderer ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) | HEADCHR_CHROME_OBJFAIL{} | HEADCHR_IFRAMEFAIL{}
+
+=== profile current, headless ===
+ok    webdriver: navigator.webdriver is false
+ok    headless-ua: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36
+ok    ua-matches-browser: user agent says Chrome 156, the browser is 156
+ok    ua-platform-matches-navigator: user agent says Win, navigator.platform is Win32
+ok    ua-data-brands: userAgentData brands: not exposed
+ok    languages: de-CH of [de-CH]
+ok    locale: de-CH against de-CH
+ok    plugins: 5 plugins
+ok    chrome-object: window.chrome present
+ok    notification-permission: Notification.permission denied, permissions.query denied
+ok    window-size: outer 1536x864, inner 1536x864
+ok    screen-size: screen 1920x1080, inner 1536x864
+ok    cores: 16 logical cores
+ok    timezone: Europe/Zurich against Europe/Zurich
+ok    webgl-renderer: ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)
+signals: 14 ok, 0 failed of 14
+sannysoft: 31 passed, 0 failed

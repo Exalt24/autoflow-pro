@@ -18,18 +18,21 @@ import {
   humanDelay,
   humanType,
   randomMouseMove,
-  randomizedViewport,
-  STEALTH_LAUNCH_ARGS,
-  STEALTH_CONTEXT_OPTIONS,
 } from "../utils/humanBehavior.js";
+import { buildProfile, launchOptionsFor } from "../antibot/fingerprintProfile.js";
+import { ProxyPool, parseProxyList, parseProxyUrl, isProxyFailure } from "../antibot/proxyPool.js";
 
 export class AutomationEngine {
   private config: EngineConfig;
   private activeBrowsers: Set<Browser> = new Set();
   private maxConcurrent: number;
   private currentConcurrent: number = 0;
+  /** PROXY_LIST (comma or newline separated) turns rotation on; unset, sessions go out directly as before. */
+  private proxyPool: ProxyPool | null;
 
   constructor(config?: Partial<EngineConfig>) {
+    const proxies = parseProxyList(process.env.PROXY_LIST);
+    this.proxyPool = proxies.length ? new ProxyPool(proxies) : null;
     this.config = {
       headless: true,
       timeout: 30000,
@@ -50,6 +53,7 @@ export class AutomationEngine {
       page: null,
     };
 
+    let sessionProxy: string | null = null;
     const startTime = Date.now();
     const totalSteps = context.definition.steps.length;
 
@@ -63,21 +67,23 @@ export class AutomationEngine {
         `Starting workflow execution: ${context.workflowId}`
       );
 
-      resources.browser = await this.launchBrowser();
+      if (this.proxyPool) {
+        sessionProxy = this.proxyPool.assign(context.executionId);
+      }
+      resources.browser = await this.launchBrowser(sessionProxy);
       this.activeBrowsers.add(resources.browser);
 
-      const viewport = randomizedViewport();
-      const contextOptions: Record<string, unknown> = {
-        viewport,
-        ...STEALTH_CONTEXT_OPTIONS,
-      };
-
-      // Only set a custom userAgent for local browsers.
-      // When using a remote CDP browser (Steel.dev), let it use its own
-      // anti-detection fingerprint — overriding it triggers CAPTCHAs.
+      const contextOptions: Record<string, unknown> = {};
+      // A remote CDP browser (Steel.dev) brings its own anti-detection fingerprint; overriding it triggers CAPTCHAs.
       if (!process.env.BROWSER_WS_URL) {
-        contextOptions.userAgent =
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+        Object.assign(
+          contextOptions,
+          buildProfile({
+            browserVersion: resources.browser.version(),
+            seed: Date.now() % 1_000_000,
+            region: process.env.BROWSER_REGION || undefined,
+          }).contextOptions
+        );
       }
 
       resources.context = await resources.browser.newContext(contextOptions);
@@ -165,8 +171,11 @@ export class AutomationEngine {
         "info",
         `Workflow completed successfully in ${duration}ms`
       );
+      if (sessionProxy) this.proxyPool?.succeed(sessionProxy);
       await callbacks?.onComplete?.(context.extractedData);
     } catch (error: any) {
+      // A failure that came from the proxy takes that proxy out of rotation for a while; a site's own error does not.
+      if (sessionProxy && isProxyFailure(String(error?.message ?? error))) this.proxyPool?.fail(sessionProxy);
       if (this.config.screenshotOnError && resources.page) {
         try {
           const screenshot = await resources.page.screenshot({
@@ -187,6 +196,7 @@ export class AutomationEngine {
       }
       throw error;
     } finally {
+      this.proxyPool?.release(context.executionId);
       await this.cleanup(resources);
       this.currentConcurrent--;
     }
@@ -1302,7 +1312,7 @@ export class AutomationEngine {
     }
   }
 
-  private async launchBrowser(): Promise<Browser> {
+  private async launchBrowser(proxyUrl: string | null = null): Promise<Browser> {
     const remoteWsUrl = process.env.BROWSER_WS_URL;
 
     if (remoteWsUrl) {
@@ -1312,8 +1322,8 @@ export class AutomationEngine {
     }
 
     const browser = await chromium.launch({
+      ...launchOptionsFor(proxyUrl ? parseProxyUrl(proxyUrl) : undefined),
       headless: this.config.headless,
-      args: STEALTH_LAUNCH_ARGS,
     });
     return browser;
   }

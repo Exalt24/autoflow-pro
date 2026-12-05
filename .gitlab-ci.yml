@@ -23,6 +23,7 @@ backend:
     - npm ci
     - npm run build
     - npm run test:condition
+    - npm run test:antibot
 
 frontend:
   stage: check

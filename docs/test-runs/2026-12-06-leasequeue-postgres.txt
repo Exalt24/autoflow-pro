@@ -1,0 +1,18 @@
+# cd leasequeue && DATABASE_URL=postgres://postgres:<throwaway password>@localhost:55437/postgres?sslmode=disable go test -count=1 -v ./pgstore    (Postgres 17 in a throwaway Docker container, docker run -d --name lq-pg17 -p 55437:5432 postgres:17)
+# 2026-12-05T18:24:21Z  repo commit 6a4823c plus the uncommitted leasequeue files, go version go1.27.0 windows/amd64
+# server: PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+# ran on: this Windows machine, Docker Desktop, the Go test process on the host, Postgres in the container
+
+--- PASS: TestPostgresOperations (0.87s)
+--- PASS: TestPostgresFailBackoffAndDeadLetter (1.41s)
+--- PASS: TestPostgresExpiredWithNoAttemptsLeftIsDeadLettered (0.57s)
+--- PASS: TestPostgresFencedScenario (0.47s)
+--- PASS: TestPostgresSkipLockedGivesEachWorkerADifferentJob (0.36s)
+    pgstore_test.go:413: postgres concurrent run: 8 workers, 50 jobs, 43 done, 7 dead lettered, 23 jobs claimed more than once, 17 crashes, 14 stalls past the ttl, 12 stale calls refused by the queue, 6 stale writes refused by the resource
+--- PASS: TestPostgresConcurrentWorkersKeepTheInvariants (1.36s)
+--- PASS: TestPostgresClaimSkipsARowAnotherTransactionHasLocked (0.05s)
+PASS
+ok  	github.com/Exalt24/autoflow-pro/leasequeue/pgstore	5.184s
+
+exit code 0
+test functions passed: 7, failed: 0, skipped: 0

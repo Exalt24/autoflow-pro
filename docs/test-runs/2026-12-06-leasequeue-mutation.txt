@@ -1,0 +1,61 @@
+# cd leasequeue && DATABASE_URL=postgres://postgres:<throwaway password>@localhost:55437/postgres?sslmode=disable go run ./cmd/mutate    (16 in memory mutants run without a database, 10 SQL mutants run the Postgres tests against Postgres 17.12 in Docker)
+# repo commit 6a4823c plus the uncommitted leasequeue files
+# 2026-12-05T18:24:47Z  26 mutants (16 in memory, 10 SQL), one removed guard each in a scratch copy of the module
+# go version go1.27.0 windows/amd64
+BASELINE PASS  go test ./... on the unmutated copy (no database)
+BASELINE PASS  go test ./... on the unmutated copy (with the database)
+CAUGHT  Complete accepts any token
+          first red: --- FAIL: TestComplete (0.00s) | --- FAIL: TestComplete/a_stale_token_is_refused_after_a_reclaim,_the_newer_holder_still_completes (0.00s)
+CAUGHT  Complete accepts a job that is not running
+          first red: --- FAIL: TestComplete (0.00s) | --- FAIL: TestComplete/a_second_Complete_is_refused_and_keeps_the_first_result (0.00s)
+CAUGHT  Complete does not store the result
+          first red: --- FAIL: TestComplete (0.00s) | --- FAIL: TestComplete/the_holder_completes_and_the_result_is_stored (0.00s)
+CAUGHT  Heartbeat accepts any token
+          first red: --- FAIL: TestHeartbeat (0.00s) | --- FAIL: TestHeartbeat/refused_after_a_reclaim_and_changes_nothing (0.00s)
+CAUGHT  Heartbeat does not extend the lease
+          first red: --- FAIL: TestHeartbeat (0.00s) | --- FAIL: TestHeartbeat/extends_the_lease_from_now (0.00s)
+CAUGHT  Fail accepts any token
+          first red: --- FAIL: TestFail (0.00s) | --- FAIL: TestFail/a_stale_token_is_refused_and_changes_nothing (0.00s)
+CAUGHT  the token is not incremented on a reclaim after expiry
+          first red: --- FAIL: TestClaim (0.00s) | --- FAIL: TestClaim/an_expired_lease_is_reclaimed_with_a_higher_token (0.00s)
+CAUGHT  Claim hands out a job whose lease has not expired
+          first red: --- FAIL: TestClaim (0.00s) | --- FAIL: TestClaim/oldest_job_first (0.00s)
+CAUGHT  Claim ignores the retry backoff
+          first red: --- FAIL: TestClaim (0.00s) | --- FAIL: TestClaim/a_failed_job_waits_out_its_backoff (0.00s)
+CAUGHT  an expired job with no attempts left is not dead lettered
+          first red: --- FAIL: TestClaim (0.00s) | --- FAIL: TestClaim/an_expired_job_with_no_attempts_left_is_dead_lettered,_not_claimed (0.00s)
+CAUGHT  Fail never dead letters after MaxAttempts
+          first red: --- FAIL: TestFail (0.00s) | --- FAIL: TestFail/retry_then_dead_letter_after_MaxAttempts (0.00s)
+CAUGHT  Fail sets no retry backoff
+          first red: --- FAIL: TestClaim (0.00s) | --- FAIL: TestClaim/a_failed_job_waits_out_its_backoff (0.00s)
+CAUGHT  Enqueue is not idempotent on the key
+          first red: --- FAIL: TestEnqueue (0.00s) | memory_test.go:101: same key: id=2 created=true err=<nil>, want the first id and created=false
+CAUGHT  the resource has no fencing check
+          first red: --- FAIL: TestResourceTable (0.00s) | --- FAIL: TestResourceTable/lower_after_higher_is_refused (0.00s)
+CAUGHT  the resource refuses an equal token
+          first red: --- FAIL: TestResourceTable (0.00s) | --- FAIL: TestResourceTable/equal_token_is_accepted,_one_holder_may_write_twice (0.00s)
+CAUGHT  the resource forgets the highest token it saw
+          first red: --- FAIL: TestResourceTable (0.00s) | --- FAIL: TestResourceTable/first_write (0.00s)
+CAUGHT  SQL: the claim does not add one to the token
+          first red: --- FAIL: TestPostgresOperations (0.08s) | pgstore_test.go:104: first lease {JobID:1 Token:0 Worker:a ExpiresAt:2026-12-06 02:25:02.030102 +0800 +08}
+CAUGHT  SQL: the claim ignores lease expiry
+          first red: --- FAIL: TestPostgresOperations (0.05s) | pgstore_test.go:107: claimed a job with a live lease
+CAUGHT  SQL: the claim waits for locked rows instead of skipping them
+          first red: --- FAIL: TestPostgresClaimSkipsARowAnotherTransactionHasLocked (3.04s) | pgstore_test.go:439: Claim behind a locked row: ok=false err=timeout: context deadline exceeded, want it to skip to the next job
+CAUGHT  SQL: the reaper never dead letters an expired job
+          first red: --- FAIL: TestPostgresExpiredWithNoAttemptsLeftIsDeadLettered (0.56s) | pgstore_test.go:195: job {ID:1 Key:k Payload:[] State:running Attempts:2 Token:2 LeaseOwner:b LeaseExpires:2026-12-06 02:25:21.644413 +0800 +08 Avai...
+CAUGHT  SQL: Complete matches any token
+          first red: --- FAIL: TestPostgresOperations (0.87s) | pgstore_test.go:129: stale complete: <nil>
+CAUGHT  SQL: Heartbeat matches any token
+          first red: --- FAIL: TestPostgresOperations (0.87s) | pgstore_test.go:126: stale heartbeat: <nil>
+CAUGHT  SQL: Heartbeat does not move the expiry
+          first red: --- FAIL: TestPostgresOperations (0.51s) | pgstore_test.go:116: the job was claimable after 450ms although the heartbeat extended the lease to 700ms
+CAUGHT  SQL: Fail matches any token
+          first red: --- FAIL: TestPostgresOperations (0.87s) | pgstore_test.go:132: stale fail: <nil>
+CAUGHT  SQL: Fail never dead letters
+          first red: --- FAIL: TestPostgresFailBackoffAndDeadLetter (0.71s) | pgstore_test.go:171: attempt 3: state queued, want dead
+CAUGHT  SQL: Enqueue overwrites an existing key
+          first red: --- FAIL: TestPostgresOperations (0.04s) | pgstore_test.go:90: duplicate key: id=1 created=true err=<nil>
+
+mutants caught: 26 of 26
+exit code 0

@@ -1,0 +1,89 @@
+# cd leasequeue && gofmt -l . && go vet ./... && go test -count=1 -v ./...    (no DATABASE_URL, so the Postgres tests skip)
+# 2026-12-05T18:24:13Z  repo commit 6a4823c plus the uncommitted leasequeue files, go version go1.27.0 windows/amd64
+
+## gofmt -l .
+(nothing listed means clean)
+
+## go vet ./...
+clean
+
+## go test -count=1 -v ./...
+--- PASS: TestConfigValidate (0.00s)
+    --- PASS: TestConfigValidate/good (0.00s)
+    --- PASS: TestConfigValidate/zero_attempts (0.00s)
+    --- PASS: TestConfigValidate/too_many_attempts (0.00s)
+    --- PASS: TestConfigValidate/sub_millisecond_base (0.00s)
+    --- PASS: TestConfigValidate/max_below_base (0.00s)
+--- PASS: TestBackoffDoublesAndCaps (0.00s)
+--- PASS: TestEnqueue (0.00s)
+--- PASS: TestClaim (0.00s)
+    --- PASS: TestClaim/empty_queue_gives_none (0.00s)
+    --- PASS: TestClaim/first_claim_is_token_1_and_sets_the_lease (0.00s)
+    --- PASS: TestClaim/oldest_job_first (0.00s)
+    --- PASS: TestClaim/a_live_lease_is_not_claimable (0.00s)
+    --- PASS: TestClaim/an_expired_lease_is_reclaimed_with_a_higher_token (0.00s)
+    --- PASS: TestClaim/tokens_never_repeat_across_many_reclaims (0.00s)
+    --- PASS: TestClaim/a_failed_job_waits_out_its_backoff (0.00s)
+    --- PASS: TestClaim/an_expired_job_with_no_attempts_left_is_dead_lettered,_not_claimed (0.00s)
+    --- PASS: TestClaim/done_and_dead_jobs_are_never_claimed (0.00s)
+    --- PASS: TestClaim/a_ttl_under_a_millisecond_is_refused (0.00s)
+--- PASS: TestHeartbeat (0.00s)
+    --- PASS: TestHeartbeat/extends_the_lease_from_now (0.00s)
+    --- PASS: TestHeartbeat/a_repeated_heartbeat_is_accepted (0.00s)
+    --- PASS: TestHeartbeat/refused_after_a_reclaim_and_changes_nothing (0.00s)
+    --- PASS: TestHeartbeat/refused_on_a_finished_job (0.00s)
+    --- PASS: TestHeartbeat/unknown_job_and_bad_ttl (0.00s)
+--- PASS: TestComplete (0.00s)
+    --- PASS: TestComplete/the_holder_completes_and_the_result_is_stored (0.00s)
+    --- PASS: TestComplete/a_stale_token_is_refused_after_a_reclaim,_the_newer_holder_still_completes (0.00s)
+    --- PASS: TestComplete/a_token_from_the_future_is_refused (0.00s)
+    --- PASS: TestComplete/a_second_Complete_is_refused_and_keeps_the_first_result (0.00s)
+    --- PASS: TestComplete/an_expired_lease_nobody_reclaimed_can_still_complete (0.00s)
+    --- PASS: TestComplete/unknown_job (0.00s)
+--- PASS: TestFail (0.00s)
+    --- PASS: TestFail/retry_then_dead_letter_after_MaxAttempts (0.00s)
+    --- PASS: TestFail/a_stale_token_is_refused_and_changes_nothing (0.00s)
+    --- PASS: TestFail/failing_twice_with_the_same_lease_is_refused (0.00s)
+    --- PASS: TestFail/backoff_is_capped (0.00s)
+    --- PASS: TestFail/unknown_job (0.00s)
+--- PASS: TestGetUnknown (0.00s)
+--- PASS: TestNoWallClockInLogic (0.00s)
+    sim_test.go:476: simulation: 200 worlds, 46515 steps, 2114 claims (859 reclaims after expiry), 804 accepted completions, 16785 stale calls refused
+    sim_test.go:478: simulation: 496 heartbeats accepted, 183 fails accepted, 804 jobs ended done, 253 dead lettered, 214 expired jobs dead lettered by Claim, 2277 duplicate enqueues, 950 clock jumps back
+--- PASS: TestSimulation (0.05s)
+--- PASS: TestSimulationIsDeterministic (0.00s)
+PASS
+ok  	github.com/Exalt24/autoflow-pro/leasequeue	0.306s
+?   	github.com/Exalt24/autoflow-pro/leasequeue/cmd/mutate	[no test files]
+--- PASS: TestResourceTable (0.00s)
+    --- PASS: TestResourceTable/first_write (0.00s)
+    --- PASS: TestResourceTable/higher_replaces_lower (0.00s)
+    --- PASS: TestResourceTable/lower_after_higher_is_refused (0.00s)
+    --- PASS: TestResourceTable/equal_token_is_accepted,_one_holder_may_write_twice (0.00s)
+    --- PASS: TestResourceTable/a_gap_in_tokens_is_fine (0.00s)
+--- PASS: TestKeysAreFencedSeparately (0.00s)
+--- PASS: TestFencedResourceRefusesTheStaleWriter (0.00s)
+--- PASS: TestControlWithoutFencingTheStaleWriteWins (0.00s)
+--- PASS: TestRefusedCounter (0.00s)
+PASS
+ok  	github.com/Exalt24/autoflow-pro/leasequeue/fenced	0.251s
+?   	github.com/Exalt24/autoflow-pro/leasequeue/internal/check	[no test files]
+    pgstore_test.go:82: DATABASE_URL is not set, skipping the Postgres tests
+--- SKIP: TestPostgresOperations (0.00s)
+    pgstore_test.go:154: DATABASE_URL is not set, skipping the Postgres tests
+--- SKIP: TestPostgresFailBackoffAndDeadLetter (0.00s)
+    pgstore_test.go:185: DATABASE_URL is not set, skipping the Postgres tests
+--- SKIP: TestPostgresExpiredWithNoAttemptsLeftIsDeadLettered (0.00s)
+    pgstore_test.go:202: DATABASE_URL is not set, skipping the Postgres tests
+--- SKIP: TestPostgresFencedScenario (0.00s)
+    pgstore_test.go:230: DATABASE_URL is not set, skipping the Postgres tests
+--- SKIP: TestPostgresSkipLockedGivesEachWorkerADifferentJob (0.00s)
+    pgstore_test.go:275: DATABASE_URL is not set, skipping the Postgres tests
+--- SKIP: TestPostgresConcurrentWorkersKeepTheInvariants (0.00s)
+    pgstore_test.go:423: DATABASE_URL is not set, skipping the Postgres tests
+--- SKIP: TestPostgresClaimSkipsARowAnotherTransactionHasLocked (0.00s)
+PASS
+ok  	github.com/Exalt24/autoflow-pro/leasequeue/pgstore	0.079s
+
+exit code 0
+test functions passed: 16, failed: 0, skipped: 7

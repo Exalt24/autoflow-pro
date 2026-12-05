@@ -1,0 +1,42 @@
+# cd leasequeue && CGO_ENABLED=1 DATABASE_URL=postgres://postgres:<throwaway password>@localhost:55437/postgres?sslmode=disable go test -race -count=1 -v ./...    (the Postgres tests run, in the same pass as every other test)
+# 2026-12-05T18:24:34Z  repo commit 6a4823c plus the uncommitted leasequeue files, go version go1.27.0 windows/amd64
+# ran on: this Windows machine (not a Linux container): the race detector needs cgo, here with gcc.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0 (WinLibs); Postgres 17.12 in Docker
+# CGO_ENABLED=1
+
+--- PASS: TestConfigValidate (0.00s)
+--- PASS: TestBackoffDoublesAndCaps (0.00s)
+--- PASS: TestEnqueue (0.00s)
+--- PASS: TestClaim (0.00s)
+--- PASS: TestHeartbeat (0.00s)
+--- PASS: TestComplete (0.00s)
+--- PASS: TestFail (0.00s)
+--- PASS: TestGetUnknown (0.00s)
+--- PASS: TestNoWallClockInLogic (0.00s)
+    sim_test.go:476: simulation: 200 worlds, 46515 steps, 2114 claims (859 reclaims after expiry), 804 accepted completions, 16785 stale calls refused
+    sim_test.go:478: simulation: 496 heartbeats accepted, 183 fails accepted, 804 jobs ended done, 253 dead lettered, 214 expired jobs dead lettered by Claim, 2277 duplicate enqueues, 950 clock jumps back
+--- PASS: TestSimulation (0.36s)
+--- PASS: TestSimulationIsDeterministic (0.02s)
+PASS
+ok  	github.com/Exalt24/autoflow-pro/leasequeue	1.586s
+?   	github.com/Exalt24/autoflow-pro/leasequeue/cmd/mutate	[no test files]
+--- PASS: TestResourceTable (0.00s)
+--- PASS: TestKeysAreFencedSeparately (0.00s)
+--- PASS: TestFencedResourceRefusesTheStaleWriter (0.00s)
+--- PASS: TestControlWithoutFencingTheStaleWriteWins (0.00s)
+--- PASS: TestRefusedCounter (0.00s)
+PASS
+ok  	github.com/Exalt24/autoflow-pro/leasequeue/fenced	1.211s
+?   	github.com/Exalt24/autoflow-pro/leasequeue/internal/check	[no test files]
+--- PASS: TestPostgresOperations (0.89s)
+--- PASS: TestPostgresFailBackoffAndDeadLetter (1.42s)
+--- PASS: TestPostgresExpiredWithNoAttemptsLeftIsDeadLettered (0.56s)
+--- PASS: TestPostgresFencedScenario (0.46s)
+--- PASS: TestPostgresSkipLockedGivesEachWorkerADifferentJob (0.31s)
+    pgstore_test.go:413: postgres concurrent run: 8 workers, 50 jobs, 43 done, 7 dead lettered, 20 jobs claimed more than once, 15 crashes, 13 stalls past the ttl, 9 stale calls refused by the queue, 7 stale writes refused by the resource
+--- PASS: TestPostgresConcurrentWorkersKeepTheInvariants (1.04s)
+--- PASS: TestPostgresClaimSkipsARowAnotherTransactionHasLocked (0.06s)
+PASS
+ok  	github.com/Exalt24/autoflow-pro/leasequeue/pgstore	6.299s
+
+exit code 0
+test functions passed: 23, failed: 0, skipped: 0, data races reported: 0

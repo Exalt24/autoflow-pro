@@ -98,6 +98,8 @@ The archive target is one setting, `ARCHIVE_PROVIDER`, and it defaults to R2 so 
 
 The tfgraph plan checker and the order pipeline are described in [docs](docs/ci-and-deploy-details.md#tfgraph-and-the-serverless-order-pipeline).
 
+The lease queue in [`leasequeue/`](leasequeue/README.md) is a small Go work queue where a worker holds a job through a lease, and a worker that wakes up after another worker took the job is refused by the queue and by a resource that checks the fence. It has an in-memory store and a Postgres store, a seeded simulation, and a mutation pass; the limits are in [docs/lease-queue.md](docs/lease-queue.md).
+
 ## Next steps
 
 - The API rate limit is 100 requests per 15 minutes per client, counted in the backend process. A shared store for the counter is next.

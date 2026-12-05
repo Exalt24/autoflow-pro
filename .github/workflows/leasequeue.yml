@@ -1,0 +1,67 @@
+name: leasequeue
+
+# The Go module in leasequeue/: format, vet, tests with no database, the mutation pass (the in-memory mutants and
+# the SQL mutants), and the Postgres tests under the race detector against a Postgres 17 service container. It is
+# a separate workflow because `paths:` filters a whole workflow, and the jobs in ci.yml must keep running on every
+# push. One Linux job, no schedule, nothing here leaves the runner.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "leasequeue/**"
+      - ".github/workflows/leasequeue.yml"
+  pull_request:
+    paths:
+      - "leasequeue/**"
+      - ".github/workflows/leasequeue.yml"
+
+concurrency:
+  group: leasequeue-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  leasequeue:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-throwaway
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PG_URL: postgres://postgres:ci-throwaway@localhost:5432/postgres?sslmode=disable
+    defaults:
+      run:
+        working-directory: leasequeue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: leasequeue/go.mod
+          cache: false
+      - run: go version
+      - name: gofmt lists nothing
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: Unit, table and simulation tests, no database
+        run: |
+          go test -count=1 -v ./... > "$RUNNER_TEMP/test.out" 2>&1 || { cat "$RUNNER_TEMP/test.out"; exit 1; }
+          grep -E "^(ok|\?)|simulation:" "$RUNNER_TEMP/test.out"
+          echo "test functions passed: $(grep -c '^--- PASS' "$RUNNER_TEMP/test.out")"
+          echo "postgres tests skipped: $(grep -c '^--- SKIP' "$RUNNER_TEMP/test.out")"
+      - name: Mutation pass, every removed guard must turn a test red
+        run: DATABASE_URL="$PG_URL" go run ./cmd/mutate
+      - name: Postgres 17 integration tests under the race detector
+        run: |
+          DATABASE_URL="$PG_URL" go test -race -count=1 -v ./... > "$RUNNER_TEMP/pg.out" 2>&1 || { cat "$RUNNER_TEMP/pg.out"; exit 1; }
+          grep -E "^(ok|\?)|postgres concurrent run" "$RUNNER_TEMP/pg.out"
+          echo "test functions passed: $(grep -c '^--- PASS' "$RUNNER_TEMP/pg.out")"
+          echo "skipped: $(grep -c '^--- SKIP' "$RUNNER_TEMP/pg.out")"

@@ -1,0 +1,34 @@
+caught   weak partner secrets allowed
+caught   origins need not be exact
+caught   token id never burned
+caught   token lifetime unlimited
+caught   tokens from the future accepted
+caught   audience not checked
+caught   issuer not tied to the kid
+caught   any HMAC size accepted
+caught   session lives for a day
+caught   removed partner keeps its sessions
+caught   empty workflow or subject accepted
+caught   frame can be framed by anyone
+caught   unknown partner name reaches object properties
+caught   session issued to any origin
+caught   any listed origin passes for any partner
+caught   run status ignores the origin
+caught   cors answers with a star
+caught   preflight open to every origin
+caught   any file name served
+caught   frame page cached
+caught   huge tokens accepted
+caught   frame trusts any window
+caught   frame stops polling
+caught   frame never reports its height
+caught   sdk trusts any frame of the same origin
+caught   sdk ignores resize
+caught   workflow name drawn as HTML
+caught   colour left to inheritance
+caught   failed run drawn in pale red
+caught   finished run drawn in pale green
+caught   iframe has no title
+caught   widget styles added to the page
+
+32 of 32 mutants caught, 0 survived

@@ -1,0 +1,79 @@
+name: fintech-proofs
+
+# The AWS CDK stack in deploy/cdk, and the Clerk, open banking and embed code in backend/src/{auth,banking,embed}: tests and
+# the deliberate-break passes. A separate workflow because `paths:` filters a whole workflow, and the jobs in ci.yml must
+# keep running on every push. Two Linux jobs, no schedule. Nothing here reaches AWS, Clerk or Plaid: the CDK stack is only
+# synthesized, and the vendor calls go to stand-in servers on loopback.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "deploy/cdk/**"
+      - "backend/src/auth/**"
+      - "backend/src/banking/**"
+      - "backend/src/embed/**"
+      - "backend/tests/*clerk*"
+      - "backend/tests/*banking*"
+      - "backend/tests/*embed*"
+      - ".github/workflows/fintech-proofs.yml"
+  pull_request:
+    paths:
+      - "deploy/cdk/**"
+      - "backend/src/auth/**"
+      - "backend/src/banking/**"
+      - "backend/src/embed/**"
+      - "backend/tests/*clerk*"
+      - "backend/tests/*banking*"
+      - "backend/tests/*embed*"
+      - ".github/workflows/fintech-proofs.yml"
+
+concurrency:
+  group: fintech-proofs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cdk:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/cdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: deploy/cdk/package-lock.json
+      - run: npm ci
+      - run: npm run test:all
+
+  backend:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Clerk session and webhook checks
+        run: npm run test:clerk
+      - name: Open banking checks
+        run: npm run test:banking
+      - name: Embed checks, with Chromium and three origins on loopback
+        run: |
+          npx playwright-core install --with-deps chromium
+          npm run test:embed
+      - name: Deliberate breaks, every one must turn a test red
+        run: |
+          npm run test:clerk-mutants
+          npm run test:banking-mutants
+          npm run test:embed-mutants

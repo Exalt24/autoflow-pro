@@ -1,0 +1,32 @@
+caught   secret goes into the error text
+caught   client id and secret not sent
+caught   api errors lose their code
+caught   a non-2xx answer is accepted
+caught   link token has no user id
+caught   webhook url dropped from link token
+caught   sync ignores the cursor
+caught   sync answer shape not checked
+caught   cursor not carried between pages
+caught   pages not accumulated: modified lost
+caught   removed rows kept
+caught   stops after one page
+caught   no page cap
+caught   mutation error resumes from the failed page, not the first cursor
+caught   mutation restarts never end
+caught   pages written as they arrive
+caught   amounts truncated, not rounded
+caught   a missing amount stored as zero
+caught   removed rows not deleted from the ledger
+caught   relink not detected
+caught   any algorithm accepted
+caught   kid not required
+caught   retired keys accepted
+caught   signature not checked
+caught   old webhooks accepted
+caught   future webhooks accepted
+caught   five minutes became an hour
+caught   body hash not compared
+caught   missing hash accepted
+caught   any cached key is used for an unknown key id
+caught   keys never cached
+caught   webhook acted on before it is verified

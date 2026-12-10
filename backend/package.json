@@ -68,6 +68,12 @@
     "test:graphql-temporal": "tsx tests/test-graphql-temporal.ts",
     "test:edge": "tsx tests/test-edge-function.ts",
     "test:gdpr": "tsx tests/test-gdpr.ts",
+    "test:clerk": "tsx tests/test-clerk-auth.ts",
+    "test:clerk-mutants": "node tests/mutants-clerk.mjs",
+    "test:banking": "tsx tests/test-banking.ts",
+    "test:banking-mutants": "node tests/mutants-banking.mjs",
+    "test:embed": "tsx tests/test-embed.ts",
+    "test:embed-mutants": "node tests/mutants-embed.mjs",
     "graphql:schema": "tsx src/graphql/printSchema.ts",
     "graphql:codegen": "graphql-codegen --config codegen.ts",
     "start:graphql": "node dist/src/graphql/main.js",
@@ -105,6 +111,7 @@
     "graphql": "^17.1.0",
     "graphql-yoga": "^6.1.1",
     "ioredis": "^6.1.0",
+    "jose": "^6.3.1",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "playwright-core": "^1.65.1",
@@ -119,6 +126,7 @@
     "@graphql-codegen/typescript": "^7.0.1",
     "@graphql-codegen/typescript-resolvers": "^7.0.1",
     "@temporalio/testing": "^1.27.0",
+    "axe-core": "^4.14.1",
     "tsx": "^4.23.15"
   },
   "overrides": {

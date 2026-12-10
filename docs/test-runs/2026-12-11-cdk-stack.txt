@@ -1,0 +1,49 @@
+Warnings about hard-coded availability zones are left out of this copy: the app names two zones itself so a synth needs no AWS account.
+> autoflow-cdk@0.1.0 test:all
+> npm run typecheck && npm test && npm run mutants && npm run synth
+> autoflow-cdk@0.1.0 typecheck
+> tsc --noEmit
+> autoflow-cdk@0.1.0 test
+> vitest run
+ RUN  v3.2.7 C:/Projects/Professional/Projects/Apps/autoflow-pro/deploy/cdk
+ ✓ test/autoflow-stack.test.ts (19 tests) 1909ms
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  06:27:53
+   Duration  3.32s (transform 70ms, setup 0ms, collect 1.07s, tests 1.91s, environment 0ms, prepare 114ms)
+> autoflow-cdk@0.1.0 mutants
+> node test/mutants.mjs
+caught   key rotation off
+caught   database storage not on the stack key
+caught   database public
+caught   database single AZ
+caught   database deletion protection off
+caught   database engine 15
+caught   database backups one day
+caught   database open to the internet
+caught   secret handed over as plain environment
+caught   one task only
+caught   circuit breaker without rollback
+caught   scaling target 90
+caught   mutable image tags
+caught   bucket public access allowed
+caught   bucket accepts plain HTTP
+caught   bucket not versioned
+caught   viewers may use HTTP
+caught   web ACL not attached
+caught   rate rule only counts
+caught   rate limit far too high
+caught   managed rule group dropped
+caught   workflow retries once
+caught   workflow failure branch dropped
+caught   workflow without backoff
+caught   workflow not traced
+caught   schedule moved
+caught   archive function cannot read the secret
+caught   listener ignores the certificate
+caught   port 80 serves instead of redirecting
+29 of 29 mutants caught, 0 survived
+> autoflow-cdk@0.1.0 synth
+> cdk synth --quiet
+AI agent detected
+86 feature flags are not configured. Run 'cdk flags --unstable=flags' to learn more.

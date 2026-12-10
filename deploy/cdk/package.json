@@ -1,0 +1,25 @@
+{
+  "name": "autoflow-cdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS CDK (TypeScript) stack for the AutoFlow Pro backend: ECS Fargate behind an ALB, encrypted RDS PostgreSQL 16, S3 behind CloudFront with a WAF, KMS, and an EventBridge schedule that starts a Step Functions workflow.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "mutants": "node test/mutants.mjs",
+    "synth": "cdk synth --quiet",
+    "test:all": "npm run typecheck && npm test && npm run mutants && npm run synth"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "aws-cdk": "^2.1150.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

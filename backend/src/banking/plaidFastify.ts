@@ -26,7 +26,7 @@ export function registerPlaidWebhook(
       }
       if (event.webhook_type === "TRANSACTIONS" && event.webhook_code === "SYNC_UPDATES_AVAILABLE" && typeof event.item_id === "string") {
         const accessToken = await opts.accessTokenFor(event.item_id);
-        
+        if (!accessToken) return reply.code(404).send({ error: "unknown-item" });
         const result = await syncItem(opts.client, opts.store, { itemId: event.item_id, accessToken });
         return { ok: true, ...result };
       }

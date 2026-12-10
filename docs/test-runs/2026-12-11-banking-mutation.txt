@@ -30,3 +30,9 @@ caught   missing hash accepted
 caught   any cached key is used for an unknown key id
 caught   keys never cached
 caught   webhook acted on before it is verified
+caught   any webhook triggers a sync
+caught   unknown item not refused
+
+34 of 34 mutants caught, 0 survived
+(node:77348) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)

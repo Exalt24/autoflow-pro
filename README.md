@@ -38,6 +38,18 @@ flowchart TD
     API -. "archive" .-> R2[("Cloudflare R2<br/>or AWS S3")]
 ```
 
+## Phone client (React Native)
+
+`mobile/` is a React Native app on Expo SDK 58 with expo-router and TanStack Query. It lists the workflows from the GraphQL API, opens one to show its runs with a progress bar per run, starts a run and cancels one that is still going. While any run is moving it asks again every second, and every five seconds once all runs are final.
+
+| Workflows | Run in progress | Cancelled | Failed |
+| --- | --- | --- | --- |
+| ![The workflow list on an Android emulator, each card with its last run state](mobile/docs/workflows.png) | ![A running Slow job with a Cancel run button](mobile/docs/run-in-progress.png) | ![A Slow job run that ended Cancelled next to an earlier Completed run](mobile/docs/run-cancelled.png) | ![A Broken page run that ended Failed with its error line](mobile/docs/run-failed.png) |
+
+*Recorded in an Android emulator (Expo Go 58, the `rq_test` AVD) against `npm run start:graphql-demo` in `backend/`. That server keeps the same GraphQL schema and run store but moves each run through its steps on timers instead of a Temporal worker, so no browser step runs behind these screens.*
+
+The code is in `mobile/src` (a typed fetch client, the progress helpers) and `mobile/app` (two screens). `cd mobile && npm test` runs 9 tests of the helpers and of the client against a stand-in `fetch`, and `npm run typecheck` runs `tsc` in strict mode. Limits: it runs in Expo Go on an emulator only, there is no store build and no iOS build (no Mac here), the server address comes from `EXPO_PUBLIC_GRAPHQL_URL` (an emulator reaches the laptop through `adb reverse tcp:4000 tcp:4000`), the GraphQL API has no authentication, and there are no push notifications.
+
 ## Run it
 
 ```bash
@@ -120,7 +132,7 @@ The lease queue in [`leasequeue/`](leasequeue/README.md) is a small Go work queu
 
 ## Stack
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, React Flow, Recharts, Fastify 5, Playwright, BullMQ, Socket.IO, Supabase (Postgres, Auth, Row Level Security, Edge Functions in Deno and pg_cron) and Redis. Storage and messaging add Cloudflare R2, AWS S3 and RabbitMQ. Infrastructure is Terraform, Kubernetes (EKS), Helm, Traefik, Amazon Athena and Glue. The rest is Temporal, GraphQL (Yoga, zod, DataLoader), Rust (clap, reqwest, tokio), Go (the tfgraph plan checker), Nixpacks and Python (the serverless order pipeline: SQS, DynamoDB, Step Functions, Lambda handlers, SNS, EventBridge and Bedrock, tested with moto and pytest). When hosted it ran on free tiers (Vercel, Render, Supabase, Upstash).
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, React Flow, Recharts, React Native with Expo (the phone client), Fastify 5, Playwright, BullMQ, Socket.IO, Supabase (Postgres, Auth, Row Level Security, Edge Functions in Deno and pg_cron) and Redis. Storage and messaging add Cloudflare R2, AWS S3 and RabbitMQ. Infrastructure is Terraform, Kubernetes (EKS), Helm, Traefik, Amazon Athena and Glue. The rest is Temporal, GraphQL (Yoga, zod, DataLoader), Rust (clap, reqwest, tokio), Go (the tfgraph plan checker), Nixpacks and Python (the serverless order pipeline: SQS, DynamoDB, Step Functions, Lambda handlers, SNS, EventBridge and Bedrock, tested with moto and pytest). When hosted it ran on free tiers (Vercel, Render, Supabase, Upstash).
 
 ## License
 

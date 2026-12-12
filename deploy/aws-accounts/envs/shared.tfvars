@@ -20,8 +20,8 @@ permission_sets = {
 
 # group ids are the Identity Store group ids; these are placeholders
 assignments = [
-  { group_id = "90670a1b2c-1111-2222-3333-444455556666", permission_set = "Operator", account_id = "111111111111" },
-  { group_id = "90670a1b2c-1111-2222-3333-444455556666", permission_set = "ReadOnly", account_id = "222222222222" },
-  { group_id = "90670a1b2c-7777-8888-9999-aaaabbbbcccc", permission_set = "ReadOnly", account_id = "111111111111" },
-  { group_id = "90670a1b2c-7777-8888-9999-aaaabbbbcccc", permission_set = "ReadOnly", account_id = "222222222222" },
+  { group_id = "90670a1b2c-11111111-2222-3333-4444-555566667777", permission_set = "Operator", account_id = "111111111111" },
+  { group_id = "90670a1b2c-11111111-2222-3333-4444-555566667777", permission_set = "ReadOnly", account_id = "222222222222" },
+  { group_id = "90670a1b2c-77777777-8888-9999-aaaa-bbbbccccdddd", permission_set = "ReadOnly", account_id = "111111111111" },
+  { group_id = "90670a1b2c-77777777-8888-9999-aaaa-bbbbccccdddd", permission_set = "ReadOnly", account_id = "222222222222" },
 ]

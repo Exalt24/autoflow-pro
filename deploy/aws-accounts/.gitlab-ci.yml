@@ -1,0 +1,80 @@
+# The infrastructure pipeline for deploy/aws-accounts, written to run with this folder as the project root.
+# In a repository where this folder is a sub-path, start it as a child pipeline from the root file:
+#   infra:
+#     trigger: { include: deploy/aws-accounts/.gitlab-ci.yml, strategy: depend }
+#     rules: [{ changes: ["deploy/aws-accounts/**/*"] }]
+# Locally: npx gitlab-ci-local@4.77.0 --cwd deploy/aws-accounts   (Docker executor)
+#
+# Stages: format, validate each root, scan, plan every account against an AWS emulator. A plan here shows what
+# would be created in dev, prod and shared and fails the pipeline on any error. There is no apply stage: applying is
+# a person's decision in a real account, with a plan saved from this pipeline and read first.
+
+stages:
+  - check
+  - plan
+
+default:
+  image:
+    name: hashicorp/terraform:1.13
+    entrypoint: [""]
+  timeout: 20m
+
+variables:
+  TF_IN_AUTOMATION: "1"
+  TF_PLUGIN_CACHE_DIR: "$CI_PROJECT_DIR/.tf-plugin-cache"
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_DEFAULT_REGION: ap-southeast-2
+
+.tf-cache: &tf-cache
+  cache:
+    key: terraform-aws-provider
+    paths:
+      - .tf-plugin-cache/
+
+format:
+  stage: check
+  script:
+    - terraform fmt -check -recursive -diff
+
+validate:
+  stage: check
+  <<: *tf-cache
+  parallel:
+    matrix:
+      - ROOT: [bootstrap, stack]
+  script:
+    - mkdir -p "$TF_PLUGIN_CACHE_DIR"
+    - cd "$ROOT"
+    - terraform init -backend=false -input=false -no-color
+    - terraform validate -no-color
+
+scan:
+  stage: check
+  image:
+    name: aquasec/trivy:0.58.1
+    entrypoint: [""]
+  script:
+    - trivy config --exit-code 1 --severity LOW,MEDIUM,HIGH,CRITICAL --ignorefile .trivyignore.yaml --skip-dirs '**/.terraform' --skip-dirs drills .
+
+plan:
+  stage: plan
+  <<: *tf-cache
+  services:
+    - name: motoserver/moto:5.2.5
+      alias: moto
+  variables:
+    MOTO_IAM_LOAD_MANAGED_POLICIES: "true"
+  parallel:
+    matrix:
+      - ENV: [dev, prod, shared]
+  script:
+    - mkdir -p "$TF_PLUGIN_CACHE_DIR"
+    - cd stack
+    - terraform init -backend=false -input=false -no-color
+    - terraform plan -input=false -no-color -var-file="../envs/$ENV.tfvars" -var emulator_endpoint=http://moto:5000 -out="$ENV.tfplan"
+    - terraform show -no-color "$ENV.tfplan" | grep -E "^Plan:|will be created" | head -20
+  artifacts:
+    paths:
+      - stack/$ENV.tfplan
+    expire_in: 1 week

@@ -39,52 +39,52 @@ scan_json() { # dir ignorefile outfile
     ${2:+--ignorefile "/src/$2"} /src > "$3"
 }
 
-TMP="$HERE/.proof-work"
+TMP="$HERE/.proof-work"; TMPW="$HOST_HERE/.proof-work"
 mkdir -p "$TMP"
 echo "# $(date -u +%Y-%m-%dT%H:%M:%SZ)  $(trivy "$TRIVY" --version | head -1)"
 
 step "1. the raw scan of the stack, its modules and the state bootstrap (no ignore file)"
 scan_json "$HOST_HERE" "" "$TMP/raw.json"
-summary "$TMP/raw.json"
+summary "$TMPW/raw.json"
 
 step "2. after triage: fixed in code (customer managed key with rotation for the bucket and log groups, container insights), accepted with a reason and an end date in .trivyignore.yaml"
 scan_json "$HOST_HERE" ".trivyignore.yaml" "$TMP/triaged.json"
-summary "$TMP/triaged.json"
-left="$(python -c "import json;d=json.load(open('$TMP/triaged.json'));print(sum(len(r.get('Misconfigurations') or []) for r in d.get('Results',[])))")"
+summary "$TMPW/triaged.json"
+left="$(python -c "import json;d=json.load(open('$TMPW/triaged.json'));print(sum(len(r.get('Misconfigurations') or []) for r in d.get('Results',[])))")"
 [ "$left" = "0" ] && echo "the gate passes: nothing unreviewed is left" || { echo "unreviewed findings left"; exit 1; }
 echo "accepted entries: $(grep -c '^  - id:' "$HERE/.trivyignore.yaml"), each with a statement and an expiry date"
 
-step "3. the gate must fail when someone makes it worse: a copy with the task port open to the world and a public bucket policy allowed"
+step "3. the gate must fail when someone makes it worse: a copy with key rotation switched off and a public bucket policy allowed"
 CTL="$TMP/scan-control"
 rm -rf "$CTL"; mkdir -p "$CTL"
 cp -r "$HERE/modules" "$HERE/stack" "$HERE/bootstrap" "$HERE/.trivyignore.yaml" "$CTL/"
 rm -rf "$CTL/stack/.terraform" "$CTL/bootstrap/.terraform"
-python - "$CTL" << 'PYEOF'
+HOST_CTL="$(cd "$CTL" && (pwd -W 2> /dev/null || pwd))"
+python - "$HOST_CTL" << 'PYEOF'
 import sys, pathlib
 root = pathlib.Path(sys.argv[1])
-p = root / "modules/ecs-service/main.tf"
+p = root / "modules/baseline/main.tf"
 t = p.read_text(encoding="utf-8")
-assert "cidr_blocks = [var.ingress_cidr]" in t
-p.write_text(t.replace("cidr_blocks = [var.ingress_cidr]", 'cidr_blocks = ["0.0.0.0/0"]'), encoding="utf-8")
+assert "enable_key_rotation     = true" in t
+p.write_text(t.replace("enable_key_rotation     = true", "enable_key_rotation     = false"), encoding="utf-8")
 p = root / "modules/baseline/main.tf"
 t = p.read_text(encoding="utf-8")
 assert "block_public_policy     = true" in t
 p.write_text(t.replace("block_public_policy     = true", "block_public_policy     = false"), encoding="utf-8")
 PYEOF
-HOST_CTL="$(cd "$CTL" && (pwd -W 2> /dev/null || pwd))"
 set +e
 trivy -v "$HOST_CTL:/src:ro" "$TRIVY" config -q --format json --severity LOW,MEDIUM,HIGH,CRITICAL "${SKIP[@]}" \
   --ignorefile /src/.trivyignore.yaml --exit-code 1 /src > "$TMP/control.json"
 code=$?
 set -e
-summary "$TMP/control.json"
+summary "$TMPW/control.json"
 echo "trivy exit code on the broken copy: ${code}"
 [ "$code" = "1" ]
 
 step "4. container images: the same service on an older and a newer nginx tag, fixable HIGH and CRITICAL CVEs only"
 for tag in nginx:1.27.0-alpine nginx:stable-alpine; do
   trivy "$TRIVY" image -q --image-src remote --severity HIGH,CRITICAL --ignore-unfixed --format json "$tag" > "$TMP/image.json" 2> /dev/null || true
-  python - "$tag" "$TMP/image.json" << 'PYEOF'
+  python - "$tag" "$TMPW/image.json" << 'PYEOF'
 import json, sys, collections
 tag, path = sys.argv[1], sys.argv[2]
 d = json.load(open(path))

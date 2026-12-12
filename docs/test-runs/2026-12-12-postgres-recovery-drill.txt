@@ -1,0 +1,43 @@
+# 2026-12-12 deploy/ops-lab/postgres-recovery/drill.sh, PostgreSQL 17 in Docker on one machine (backup, restore, point in time recovery, a slow query and its index)
+# 2026-12-12T16:04:39Z  postgres (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1), 200000 seed rows
+
+## primary with WAL archiving on (archive_command copies each finished segment to a volume)
+primary: 200000 rows, md5 6d57b024a7fa65db7aeb8382d4e69241
+
+## 1. logical backup, restored into a brand new server and compared
+217; 1259 16384 TABLE public orders postgres
+3421; 0 16384 TABLE DATA public orders postgres
+restored: 200000 rows, md5 6d57b024a7fa65db7aeb8382d4e69241
+logical restore matches the primary
+
+## 2. base backup while the primary keeps running, then more writes, then a mistake
+NOTICE:  all required WAL segments have been archived
+base backup: 24 entries, backup_label present: yes
+before the mistake: 205000 rows, md5 b666d11a0aa120a8c5b4091eee77cde6
+recovery target (a moment before the mistake): 2026-12-12 16:04:56.598742+00
+after the bad DELETE: 133333 rows, md5 a3056d7df5d45c176faac2b735227436
+archived WAL segments: 7
+
+## 3. point in time restore to just before the mistake
+restored:  205000 rows, md5 b666d11a0aa120a8c5b4091eee77cde6
+expected:  205000 rows, md5 b666d11a0aa120a8c5b4091eee77cde6
+point in time restore matches the state before the DELETE
+2026-12-12 16:05:05.517 UTC [29] LOG:  recovery stopping before commit of transaction 742, time 2026-12-12 16:04:59.355228+00
+2026-12-12 16:05:05.570 UTC [1] LOG:  database system is ready to accept connections
+
+## 4. control: the same restore aimed AFTER the mistake must replay the DELETE
+restored:  133333 rows, md5 a3056d7df5d45c176faac2b735227436
+control passed: a target after the DELETE reproduces the damaged table
+
+## 5. basic performance on the restored copy: a slow query, its plan, an index, the plan again
+before the index:
+->  Parallel Seq Scan on orders (actual time=0.062..10.562 rows=233 loops=2)
+Execution Time: 14.762 ms
+after the index:
+->  Bitmap Heap Scan on orders (actual time=0.104..1.212 rows=466 loops=1)
+->  Bitmap Index Scan on orders_status_amount (actual time=0.080..0.081 rows=466 loops=1)
+Execution Time: 1.273 ms
+(the index also costs disk and slows writes: 6192 kB for this one)
+
+postgres recovery drill passed
+exit 0

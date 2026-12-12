@@ -1,0 +1,108 @@
+# 2026-12-12 deploy/ops-lab/jenkins/lab.py, a Jenkins controller and an inbound agent in Docker (declarative and scripted pipelines over the Terraform in deploy/aws-accounts)
+
+## build the controller image (pipeline plugins) and the agent image (Terraform binary)
+images built: Terraform v1.13.5
+
+## start the controller (setup wizard off, loopback port only) and wait for it
+controller up, version the Jenkins controller's built-in node | CSRF crumb needed: True
+
+## register the agent node 'tf-agent' (label terraform) and start the inbound agent with its secret
+agent tf-agent is online, executors 2, labels ['terraform', 'tf-agent']
+
+## create the two jobs from the two files in the repository
+job terraform-gate created from Jenkinsfile
+job env-files-gate created from Jenkinsfile.scripted
+
+## build terraform-gate: declarative pipeline, defaults (first run registers the parameters)
+    Running on tf-agent in /home/jenkins/agent/workspace/terraform-gate
+    [Pipeline] { (Prepare)
+    + terraform version
+    Terraform v1.13.5
+    [Pipeline] { (Format)
+    + terraform fmt -check -recursive -diff
+    [Pipeline] { (Environment files)
+    + echo environment dev: variable file and state key agree
+    environment dev: variable file and state key agree
+    [Pipeline] { (Validate)
+    [Pipeline] { (bootstrap)
+    [Pipeline] { (stack)
+    Success! The configuration is valid.
+    Success! The configuration is valid.
+    [Pipeline] { (Declarative: Post Actions)
+    all gates passed for dev
+    Finished: SUCCESS
+result: SUCCESS (expected SUCCESS)
+
+## build terraform-gate: declarative, environment prod
+    Running on tf-agent in /home/jenkins/agent/workspace/terraform-gate
+    [Pipeline] { (Prepare)
+    + terraform version
+    Terraform v1.13.5
+    [Pipeline] { (Format)
+    + terraform fmt -check -recursive -diff
+    [Pipeline] { (Environment files)
+    + echo environment prod: variable file and state key agree
+    environment prod: variable file and state key agree
+    [Pipeline] { (Validate)
+    [Pipeline] { (bootstrap)
+    [Pipeline] { (stack)
+    Success! The configuration is valid.
+    Success! The configuration is valid.
+    [Pipeline] { (Declarative: Post Actions)
+    all gates passed for prod
+    Finished: SUCCESS
+result: SUCCESS (expected SUCCESS)
+
+## build terraform-gate: declarative, a badly formatted file must stop the build
+    Running on tf-agent in /home/jenkins/agent/workspace/terraform-gate
+    [Pipeline] { (Prepare)
+    + terraform version
+    Terraform v1.13.5
+    + printf variable    "sloppy"   {  }\n
+    [Pipeline] { (Format)
+    + terraform fmt -check -recursive -diff
+    -variable    "sloppy"   {  }
+    +variable "sloppy" {}
+    [Pipeline] { (Environment files)
+    [Pipeline] { (Validate)
+    [Pipeline] { (bootstrap)
+    [Pipeline] { (stack)
+    [Pipeline] { (Declarative: Post Actions)
+    a gate failed: nothing is deployed from this build
+    Finished: FAILURE
+result: FAILURE (expected FAILURE)
+
+## build env-files-gate: scripted pipeline, three parallel branches from a map
+    Running on tf-agent in /home/jenkins/agent/workspace/env-files-gate
+    [Pipeline] { (Prepare)
+    [Pipeline] { (Environment files match their accounts)
+    + terraform fmt -check aws-accounts/envs/dev.tfvars
+    dev: deployer role is in account 111111111111
+    + terraform fmt -check aws-accounts/envs/prod.tfvars
+    prod: deployer role is in account 222222222222
+    + terraform fmt -check aws-accounts/envs/shared.tfvars
+    shared: deployer role is in account 333333333333
+    Finished: SUCCESS
+result: SUCCESS (expected SUCCESS)
+
+## build env-files-gate: scripted, dev file pointing at the wrong account must stop the build
+    Running on tf-agent in /home/jenkins/agent/workspace/env-files-gate
+    [Pipeline] { (Prepare)
+    [Pipeline] { (Environment files match their accounts)
+    + terraform fmt -check aws-accounts/envs/prod.tfvars
+    prod: deployer role is in account 222222222222
+    + terraform fmt -check aws-accounts/envs/shared.tfvars
+    shared: deployer role is in account 333333333333
+    ERROR: envs/dev.tfvars points at the wrong account: expected 111111111111, found: deployer_role_arn   = "arn:aws:iam::222222222222:role/terraform-deployer"
+    Finished: FAILURE
+result: FAILURE (expected FAILURE)
+
+## summary
+terraform-gate #1: SUCCESS
+terraform-gate #2: SUCCESS
+terraform-gate #3: FAILURE
+env-files-gate #1: SUCCESS
+env-files-gate #2: FAILURE
+
+jenkins lab passed
+exit 0

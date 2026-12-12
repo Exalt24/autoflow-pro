@@ -35,10 +35,13 @@ rm -f bootstrap/terraform.tfstate bootstrap/terraform.tfstate.backup
 for env in dev prod shared; do
   step "account ${env}: init against its own state object, plan, apply, plan again"
   stack_init "$env"
-  tf "$env" plan -out="$env.tfplan" | grep -E "^Plan:"
+  # Moto has no sso-admin tagging calls, which the provider makes after every permission set, so the emulated
+  # shared account is applied without Identity Center and the permission sets get a plan of their own below.
+  ic=(); [ "$env" = "shared" ] && ic=(-var enable_identity_center=false)
+  tf "$env" plan -out="$env.tfplan" "${ic[@]}" | grep -E "^Plan:"
   tf_plain apply -input=false -no-color "$env.tfplan" | grep -E "^Apply complete|^audit_"
   rm -f "stack/$env.tfplan"
-  tf "$env" plan -detailed-exitcode | grep -E "No changes" || { echo "drift right after apply in ${env}"; exit 1; }
+  tf "$env" plan -detailed-exitcode "${ic[@]}" | grep -E "No changes" || { echo "drift right after apply in ${env}"; exit 1; }
 done
 
 step "each account holds only its own audit bucket"
@@ -74,11 +77,15 @@ bash drills/import-legacy.sh
 step "drill: ECS Fargate service update and rebuild, Identity Center permission sets"
 bash drills/services.sh
 
+step "drill: cost hygiene scan finds an unattached volume, an idle Elastic IP and a log group with no expiry"
+bash drills/finops.sh
+
 for env in shared prod dev; do
   step "destroy ${env}"
   stack_init "$env"
   extra=()
-  [ "$env" = "dev" ] && extra=(-var enable_ecs=true -var ecs_image=public.ecr.aws/docker/library/nginx:1.27.3-alpine)
+  [ "$env" = "dev" ] && extra=(-var enable_ecs=true -var enable_alarm=false -var ecs_image=public.ecr.aws/docker/library/nginx:1.27.3-alpine)
+  [ "$env" = "shared" ] && extra=(-var enable_identity_center=false)
   tf "$env" destroy -auto-approve "${extra[@]}" | grep -E "^Destroy complete"
 done
 (cd bootstrap && terraform destroy -auto-approve -input=false -no-color -var "emulator_endpoint=$MOTO_URL" -var force_destroy=true | grep -E "^Destroy complete")

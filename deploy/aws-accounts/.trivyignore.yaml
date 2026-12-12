@@ -1,24 +1,21 @@
 # Findings from `trivy config` that were read, judged and accepted, each with a reason and an end date.
 # An entry that runs out makes the scan fail again, so an accepted risk is reviewed and never forgotten.
-# Everything else the scan reports fails the gate in scan.sh.
+# Everything else the scan reports fails the gate in scan.sh. A rule is listed under its long id and its AVD id
+# because Trivy prints one or the other depending on the check. Entries have no path: the stack reaches the
+# modules through a relative path, which Trivy reports as a different file name than a scan of the module alone.
 misconfigurations:
   - id: AVD-AWS-0089
-    paths:
-      - "modules/baseline/main.tf"
-    statement: "The audit bucket is the log sink for the account. Logging it to itself would write logs about writing logs, so it stays off. Server access logs of other buckets are delivered here."
+    statement: "Both buckets are log or state sinks. The audit bucket receives the account's logs, so logging it to itself would write logs about writing logs. The state bucket is touched by Terraform only, and its access is traced through CloudTrail data events in the tooling account, a step this repo does not create."
     expired_at: 2027-06-30
-  - id: AVD-AWS-0089
-    paths:
-      - "bootstrap/main.tf"
-    statement: "The state bucket is touched by Terraform only. Access is traced through CloudTrail data events in the tooling account, which is a separate step this repo does not create."
+  - id: s3-bucket-logging
+    statement: "Same decision as AVD-AWS-0089: the audit bucket and the state bucket are sinks, so server access logging is off on them."
     expired_at: 2027-06-30
   - id: AVD-AWS-0132
-    paths:
-      - "bootstrap/main.tf"
-    statement: "State is encrypted with the S3 managed key (AES256). A customer managed key here would put every account's deployer role in the key policy, so one key mistake locks every account's state. Revisit when the tooling account has its own key owner."
+    statement: "State is encrypted with the S3 managed key (AES256). A customer managed key here would put every account's deployer role in the key policy, so one key mistake locks every account's state. The audit bucket and the log groups do use a customer managed key. Revisit when the tooling account has its own key owner."
     expired_at: 2027-06-30
   - id: AVD-AWS-0104
-    paths:
-      - "modules/ecs-service/main.tf"
     statement: "Egress is port 443 only. The default VPC has no NAT gateway or endpoints, so tasks pull the image and ship logs over the internet. A VPC with endpoints should pass a narrower egress list."
+    expired_at: 2027-03-31
+  - id: aws-vpc-no-public-egress-sgr
+    statement: "Same decision as AVD-AWS-0104: egress is port 443 only, and the default VPC has no NAT gateway or endpoints."
     expired_at: 2027-03-31

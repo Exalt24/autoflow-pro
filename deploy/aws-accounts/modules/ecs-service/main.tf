@@ -194,8 +194,16 @@ resource "aws_ecs_service" "this" {
   deployment_maximum_percent         = 200
 }
 
+variable "create_alarm" {
+  description = "CPU alarm on the service; the emulator's CloudWatch cannot answer the provider's PutMetricAlarm, so the drills switch it off"
+  type        = bool
+  default     = true
+}
+
 resource "aws_cloudwatch_metric_alarm" "cpu" {
-  alarm_name          = "${var.name}-cpu-high"
+  count = var.create_alarm ? 1 : 0
+
+  alarm_name         = "${var.name}-cpu-high"
   namespace           = "AWS/ECS"
   metric_name         = "CPUUtilization"
   statistic           = "Average"

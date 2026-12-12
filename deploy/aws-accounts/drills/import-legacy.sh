@@ -34,3 +34,6 @@ step "5. leave the real bucket alone on cleanup: forget it in state, do not dest
 terraform state rm aws_s3_bucket_public_access_block.legacy[0] aws_s3_bucket_versioning.legacy aws_s3_bucket.legacy | tail -1
 cd "$ROOT"
 rm -rf "$WORK"
+
+step "6. the drill's own throwaway bucket is removed from the emulator so later checks see only what Terraform made"
+$PROBE delete-bucket 111111111111 "$BUCKET"

@@ -14,8 +14,10 @@ pipeline {
   }
 
   environment {
-    TF_IN_AUTOMATION   = '1'
+    TF_IN_AUTOMATION    = '1'
     TF_PLUGIN_CACHE_DIR = '/home/jenkins/tf-plugin-cache'
+    // The very first run of a new job has no parameter values yet, so fall back to dev.
+    ENVIRONMENT         = "${params.ENVIRONMENT ?: 'dev'}"
   }
 
   stages {
@@ -77,7 +79,7 @@ pipeline {
   }
 
   post {
-    success { echo "all gates passed for ${params.ENVIRONMENT}" }
+    success { echo "all gates passed for ${env.ENVIRONMENT}" }
     failure { echo "a gate failed: nothing is deployed from this build" }
     always  { cleanWs(deleteDirs: true, notFailBuild: true) }
   }

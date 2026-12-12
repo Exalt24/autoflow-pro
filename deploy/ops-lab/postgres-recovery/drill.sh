@@ -112,4 +112,16 @@ restore_to late "$LATE"
 echo "restored:  $(fingerprint ${P}-late)"
 [ "$(fingerprint ${P}-late)" = "$(fingerprint ${P}-primary)" ] && echo "control passed: a target after the DELETE reproduces the damaged table" || { echo "control failed"; exit 1; }
 
+step "5. basic performance on the restored copy: a slow query, its plan, an index, the plan again"
+Q="select count(*) from orders where status = 'shipped' and amount > 990"
+plan() { psql_in ${P}-logical -c "explain (analyze, costs off, summary on) ${Q}" | grep -E "Scan|Execution Time" | sed 's/^ *//'; }
+psql_in ${P}-logical -c "analyze orders" > /dev/null
+echo "before the index:"; before="$(plan)"; echo "$before"
+echo "$before" | grep -q "Seq Scan" || { echo "expected a sequential scan before the index"; exit 1; }
+psql_in ${P}-logical -c "create index orders_status_amount on orders (status, amount)" > /dev/null
+psql_in ${P}-logical -c "analyze orders" > /dev/null
+echo "after the index:"; after="$(plan)"; echo "$after"
+echo "$after" | grep -q "Index" || { echo "expected an index scan after the index"; exit 1; }
+echo "(the index also costs disk and slows writes: $(psql_in ${P}-logical -c "select pg_size_pretty(pg_relation_size('orders_status_amount'))") for this one)"
+
 echo; echo "postgres recovery drill passed"

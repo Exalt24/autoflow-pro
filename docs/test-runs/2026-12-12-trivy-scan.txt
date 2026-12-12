@@ -1,0 +1,36 @@
+# 2026-12-12 deploy/aws-accounts/scan.sh, Trivy 0.58.1 from its Docker image (config scan with a triaged ignore file, a gate proven on a broken copy, two image tags compared)
+# 2026-12-12T16:03:07Z  Version: 0.58.1
+
+## 1. the raw scan of the stack, its modules and the state bootstrap (no ignore file)
+  CRITICAL aws-vpc-no-public-egress-sgr  ..\modules\ecs-service/main.tf  A security group rule should not allow unrestricted egress to any IP address.
+  HIGH     AVD-AWS-0132  bootstrap/main.tf  S3 encryption should use Customer Managed Keys
+  LOW      s3-bucket-logging  ..\modules\baseline/main.tf  S3 Bucket Logging
+  LOW      s3-bucket-logging  bootstrap/main.tf  S3 Bucket Logging
+  LOW      s3-bucket-logging  modules/baseline/main.tf  S3 Bucket Logging
+  total 5 {'LOW': 3, 'CRITICAL': 1, 'HIGH': 1}
+
+## 2. after triage: fixed in code (customer managed key with rotation for the bucket and log groups, container insights), accepted with a reason and an end date in .trivyignore.yaml
+  total 0 {}
+the gate passes: nothing unreviewed is left
+accepted entries: 5, each with a statement and an expiry date
+
+## 3. the gate must fail when someone makes it worse: a copy with key rotation switched off and a public bucket policy allowed
+  HIGH     AVD-AWS-0087  modules/baseline/main.tf  S3 Access block should block public policy
+  MEDIUM   AVD-AWS-0065  modules/baseline/main.tf  A KMS key is not configured to auto-rotate.
+  total 2 {'MEDIUM': 1, 'HIGH': 1}
+trivy exit code on the broken copy: 1
+
+## 4. container images: the same service on an older and a newer nginx tag, fixable HIGH and CRITICAL CVEs only
+nginx:1.27.0-alpine: alpine 3.19.3: 20 fixable HIGH or CRITICAL {'HIGH': 17, 'CRITICAL': 3}
+    HIGH CVE-2024-6197 curl 8.5.0-r0 8.9.0-r0
+    HIGH CVE-2024-6119 libcrypto3 3.1.6-r2 3.1.7-r0
+    HIGH CVE-2024-6197 libcurl 8.5.0-r0 8.9.0-r0
+    CRITICAL CVE-2024-45491 libexpat 2.6.2-r0 2.6.3-r0
+nginx:stable-alpine: alpine 3.24.4: 3 fixable HIGH or CRITICAL {'HIGH': 3}
+    HIGH CVE-2026-140044 busybox 1.37.0-r31 1.37.0-r32
+    HIGH CVE-2026-140044 busybox-binsh 1.37.0-r31 1.37.0-r32
+    HIGH CVE-2026-140044 ssl_client 1.37.0-r31 1.37.0-r32
+(a container image is not patched in place: the fix is a rebuild on the newer base tag, then a rolling deploy)
+
+security scan proof passed
+exit 0

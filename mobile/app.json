@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "AutoFlow Runs",
+    "slug": "autoflow-runs",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "autoflow-runs",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "dev.exalt24.autoflowruns"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

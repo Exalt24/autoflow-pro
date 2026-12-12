@@ -1,0 +1,68 @@
+# 2026-12-12 deploy/ops-lab/openvpn-lab/lab.sh, OpenVPN 2.6 in Docker (a site, a server and an app on two networks)
+# 2026-12-12T16:06:47Z  OpenVPN 2.6.20 x86_64-alpine-linux-musl [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD]
+
+## build the image, make the certificates (a CA, a server, two sites, and an unrelated rogue CA)
+pki ready: server.crt site1.crt site2.crt 
+
+## two networks: the 'internet' the site sits on, and the cloud network the app sits on
+
+## 1. the site connects: tunnel address, the route the server pushed
+tun0             UNKNOWN        10.8.0.2/24 fe80::549d:e4a9:efd0:443b/64 
+10.8.0.0/24 dev tun0 proto kernel scope link src 10.8.0.2 
+172.28.20.0/24 via 10.8.0.1 dev tun0 
+2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+rtt min/avg/max/mdev = 0.428/2.459/4.491/2.031 ms
+
+## 2. fault: the tunnel is up but the app does not answer (the app has no route back to the VPN addresses)
+curl through the tunnel: timed out
+-- on the app: requests arrive from the VPN address, and the reply route points the wrong way
+16:07:06.471504 IP 10.8.0.2.35032 > 172.28.20.10.8080: Flags [S], seq 3397463836, win 64240, options [mss 1400,sackOK,TS val 577892908 ecr 0,nop,wscale 10], length 0
+16:07:06.471536 IP 172.28.20.10.8080 > 10.8.0.2.35032: Flags [S.], seq 2894472033, ack 3397463837, win 65160, options [mss 1460,sackOK,TS val 3049875745 ecr 577892908,nop,wscale 10], length 0
+10.8.0.2 via 172.28.20.1 dev eth0 src 172.28.20.10 uid 0 
+    cache 
+-- fix: a return route for the VPN network via the VPN server's cloud address
+10.8.0.2 via 172.28.20.2 dev eth0 src 172.28.20.10 uid 0 
+    cache 
+reached the cloud side app
+-- baseline through the tunnel:
+10 packets transmitted, 10 received, 0% packet loss, time 1832ms
+rtt min/avg/max/mdev = 0.379/0.613/1.512/0.311 ms
+[  5]   0.00-3.00   sec  48.8 MBytes   136 Mbits/sec   42             sender
+[  5]   0.00-3.00   sec  48.4 MBytes   135 Mbits/sec                  receiver
+
+## 3. certificates: a client from another CA, and a certificate that is revoked after it worked
+rogue CA client: no tunnel. server log:
+OpenSSL: error:0A000086:SSL routines::certificate verify failed:
+Sent fatal SSL alert: unknown CA
+TLS Error: TLS handshake failed
+TLS Error: TLS object -> incoming plaintext read error
+VERIFY ERROR: depth=1, error=self-signed certificate in certificate chain: CN=vpnlab CA, serial=407001883784960406719664097713028758640012032959
+site2 (valid, signed by our CA): connected, 10.8.0.3/24
+revoked site2, CRL regenerated
+site2 after revocation: no tunnel. server log:
+site1 still connects
+
+## 4. a poor link (80 ms delay with jitter, 2 percent loss) and what it does to the tunnel
+20 packets transmitted, 19 received, 5% packet loss, time 3815ms
+rtt min/avg/max/mdev = 64.997/82.684/99.921/10.613 ms
+[  5]   0.00-4.00   sec  1.00 MBytes  2.10 Mbits/sec   33             sender
+[  5]   0.00-4.08   sec   896 KBytes  1.80 Mbits/sec                  receiver
+the tunnel stayed up under loss: 1 of 1 probe answered
+
+## 5. an outage longer than the keepalive: the client must notice and reconnect by itself
+2026-12-12 16:08:44 [server] Inactivity timeout (--ping-restart), restarting
+reconnected: 2 completed handshakes in the client log
+reached the cloud side app
+
+## 6. a path that drops big packets: small requests work, a large download hangs
+reached the cloud side app
+curl: (28) Operation timed out after 6002 milliseconds with 0 out of 3000000 bytes received
+3 MB download: stalled (timed out), the small page above worked
+-- probe the usable size through the tunnel with the do-not-fragment bit:
+largest ping payload that passes: 1300 bytes (the link is 1400, OpenVPN and tunnel headers take the rest)
+-- fix: tell TCP inside the tunnel to use smaller segments (mssfix) so no packet is ever big enough to drop
+3 MB download after mssfix: HTTP 200, 3000000 bytes in 0.083744s
+(large ICMP and UDP are still limited by the path: mssfix only shapes TCP, which is what the services use)
+
+openvpn lab passed
+exit 0

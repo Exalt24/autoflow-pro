@@ -64,13 +64,13 @@ docker exec $C iperf3 -c 172.28.20.10 -t 3 -f m | grep -E "sender|receiver"
 step "3. certificates: a client from another CA, and a certificate that is revoked after it worked"
 if docker exec $C vpn-client site1 /pki/rogue; then echo "unexpected: the rogue certificate connected"; exit 1; fi
 echo "rogue CA client: no tunnel. server log:"
-docker exec $S tail -6 /tmp/server.log
+{ docker exec $S grep -iE "VERIFY ERROR|revoked" /tmp/server.log | tail -2; docker exec $C grep -iE "VERIFY ERROR|TLS Error|revoked|certificate verify|unable to get|alert|handshake|reset|Connection" /tmp/client.log | grep -v ECONNREFUSED; } | sed -E "s/^[0-9-]+ [0-9:]+ //" | sort -u | head -6 || true
 docker exec $C vpn-client site2
 echo "site2 (valid, signed by our CA): connected, $(docker exec $C ip -br addr show tun0 | awk '{print $3}')"
 docker run --rm -e EASYRSA_BATCH=1 -e EASYRSA_PKI=/pki/main -v vpnlab-pki:/pki vpnlab sh -c "easyrsa revoke site2 > /dev/null 2>&1; easyrsa gen-crl > /dev/null 2>&1; echo revoked site2, CRL regenerated"
 if docker exec $C vpn-client site2; then echo "unexpected: a revoked certificate connected"; exit 1; fi
 echo "site2 after revocation: no tunnel. server log:"
-docker exec $S tail -6 /tmp/server.log
+{ docker exec $S grep -iE "VERIFY ERROR|revoked" /tmp/server.log | tail -2; docker exec $C grep -iE "VERIFY ERROR|TLS Error|revoked|certificate verify|unable to get|alert|handshake|reset|Connection" /tmp/client.log | grep -v ECONNREFUSED; } | sed -E "s/^[0-9-]+ [0-9:]+ //" | sort -u | head -6 || true
 docker exec $C vpn-client site1
 echo "site1 still connects"
 
@@ -82,8 +82,8 @@ echo "the tunnel stayed up under loss: $(docker exec $C ping -c 1 -W 2 -q 10.8.0
 
 step "5. an outage longer than the keepalive: the client must notice and reconnect by itself"
 docker exec $C tc qdisc change dev eth0 root netem loss 100%
-for _ in $(seq 1 100); do docker exec $C grep -q "ping-restart" /tmp/client.log && break; sleep 0.5; done
-docker exec $C grep -E "ping-restart|Inactivity timeout" /tmp/client.log | tail -1
+for _ in $(seq 1 100); do docker exec $C grep -q "Inactivity timeout" /tmp/client.log && break; sleep 0.5; done
+docker exec $C grep -E "Inactivity timeout" /tmp/client.log | tail -1
 docker exec $C tc qdisc del dev eth0 root
 for _ in $(seq 1 100); do [ "$(docker exec $C grep -c 'Initialization Sequence Completed' /tmp/client.log)" -ge 2 ] && break; sleep 0.5; done
 echo "reconnected: $(docker exec $C grep -c 'Initialization Sequence Completed' /tmp/client.log) completed handshakes in the client log"

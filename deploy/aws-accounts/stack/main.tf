@@ -87,6 +87,7 @@ module "service" {
   assign_public_ip = true
   environment      = var.ecs_environment
   log_kms_key_arn  = module.baseline.kms_key_arn
+  create_alarm     = var.enable_alarm
 }
 
 module "identity_center" {

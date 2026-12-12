@@ -39,6 +39,12 @@ variable "enable_ecs" {
   default = false
 }
 
+variable "enable_alarm" {
+  description = "CPU alarm on the ECS service (off in the emulator drills, see the ecs-service module)"
+  type        = bool
+  default     = true
+}
+
 variable "ecs_image" {
   type    = string
   default = "public.ecr.aws/docker/library/nginx:1.27-alpine"

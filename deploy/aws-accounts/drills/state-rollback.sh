@@ -10,7 +10,7 @@ stack_init dev
 
 step "1. a config change goes out, then is rolled back by applying the previous value"
 tf dev plan -detailed-exitcode > /dev/null && echo "start: no drift"
-tf dev apply -auto-approve -var log_retention_days=45 | grep -E "^Apply complete" || true
+tf dev apply -auto-approve -var log_retention_days=30 | grep -E "^Apply complete"
 echo "-- the plan against the old value shows exactly the revert:"
 tf dev plan -detailed-exitcode | grep -E "must be replaced|will be updated in-place|^Plan:|retention_in_days|expiration|days " || true
 tf dev apply -auto-approve | grep -E "^Apply complete"

@@ -21,11 +21,13 @@ terraform fmt -check -recursive -diff . && echo "formatted"
 
 step "validate each root"
 for d in bootstrap stack; do
+  rm -f "$d/.terraform/terraform.tfstate" # the cached backend settings of an earlier run
   (cd "$d" && terraform init -backend=false -input=false -no-color > /dev/null && terraform validate -no-color)
 done
 
 step "emulator reset, then bootstrap the state bucket (versioned, encrypted, local state)"
 $PROBE reset
+rm -f bootstrap/terraform.tfstate bootstrap/terraform.tfstate.backup
 (cd bootstrap && terraform init -input=false -no-color > /dev/null \
   && terraform apply -auto-approve -input=false -no-color -var "emulator_endpoint=$MOTO_URL" -var force_destroy=true \
   | grep -E "^Apply complete")
@@ -34,7 +36,7 @@ for env in dev prod shared; do
   step "account ${env}: init against its own state object, plan, apply, plan again"
   stack_init "$env"
   tf "$env" plan -out="$env.tfplan" | grep -E "^Plan:"
-  tf "$env" apply "$env.tfplan" | grep -E "^Apply complete|^audit_"
+  tf_plain apply -input=false -no-color "$env.tfplan" | grep -E "^Apply complete|^audit_"
   rm -f "stack/$env.tfplan"
   tf "$env" plan -detailed-exitcode | grep -E "No changes" || { echo "drift right after apply in ${env}"; exit 1; }
 done

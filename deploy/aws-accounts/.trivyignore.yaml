@@ -1,0 +1,24 @@
+# Findings from `trivy config` that were read, judged and accepted, each with a reason and an end date.
+# An entry that runs out makes the scan fail again, so an accepted risk is reviewed and never forgotten.
+# Everything else the scan reports fails the gate in scan.sh.
+misconfigurations:
+  - id: AVD-AWS-0089
+    paths:
+      - "modules/baseline/main.tf"
+    statement: "The audit bucket is the log sink for the account. Logging it to itself would write logs about writing logs, so it stays off. Server access logs of other buckets are delivered here."
+    expired_at: 2027-06-30
+  - id: AVD-AWS-0089
+    paths:
+      - "bootstrap/main.tf"
+    statement: "The state bucket is touched by Terraform only. Access is traced through CloudTrail data events in the tooling account, which is a separate step this repo does not create."
+    expired_at: 2027-06-30
+  - id: AVD-AWS-0132
+    paths:
+      - "bootstrap/main.tf"
+    statement: "State is encrypted with the S3 managed key (AES256). A customer managed key here would put every account's deployer role in the key policy, so one key mistake locks every account's state. Revisit when the tooling account has its own key owner."
+    expired_at: 2027-06-30
+  - id: AVD-AWS-0104
+    paths:
+      - "modules/ecs-service/main.tf"
+    statement: "Egress is port 443 only. The default VPC has no NAT gateway or endpoints, so tasks pull the image and ship logs over the internet. A VPC with endpoints should pass a narrower egress list."
+    expired_at: 2027-03-31

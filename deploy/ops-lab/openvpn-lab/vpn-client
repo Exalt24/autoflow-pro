@@ -1,0 +1,34 @@
+#!/bin/sh
+# vpn-client <name> [pki-dir] [extra config line]: (re)start the OpenVPN client with that certificate and wait
+# until the tunnel is up. Exit 0 when "Initialization Sequence Completed" appears, 1 after 20 seconds.
+name="${1:-site1}"
+pki="${2:-/pki/main}"
+extra="${3:-}"
+pkill openvpn 2> /dev/null
+sleep 0.5
+cat > /tmp/client.conf << EOF
+client
+dev tun
+proto udp
+remote vpnlab-server 1194
+nobind
+persist-key
+persist-tun
+ca ${pki}/ca.crt
+cert ${pki}/issued/${name}.crt
+key ${pki}/private/${name}.key
+tls-crypt /pki/ta.key
+remote-cert-tls server
+data-ciphers AES-256-GCM
+verb 3
+${extra}
+EOF
+: > /tmp/client.log
+openvpn --config /tmp/client.conf --daemon --log /tmp/client.log
+i=0
+while [ $i -lt 80 ]; do
+  grep -q "Initialization Sequence Completed" /tmp/client.log && exit 0
+  sleep 0.25
+  i=$((i + 1))
+done
+exit 1

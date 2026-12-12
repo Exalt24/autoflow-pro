@@ -58,11 +58,54 @@ resource "aws_s3_bucket_versioning" "audit" {
   }
 }
 
+# One customer managed key per account for the audit bucket and the log groups. Rotation is on, and the key
+# policy names who may use it: the account itself (so IAM decides) and CloudWatch Logs for this account's groups.
+data "aws_region" "current" {}
+
+data "aws_iam_policy_document" "key" {
+  statement {
+    sid       = "AccountAdministersAndIamDecides"
+    actions   = ["kms:*"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+  }
+  statement {
+    sid       = "LogsServiceEncryptsThisAccountsGroups"
+    actions   = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+    resources = ["*"]
+    principals {
+      type        = "Service"
+      identifiers = ["logs.${data.aws_region.current.region}.amazonaws.com"]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "kms:EncryptionContext:aws:logs:arn"
+      values   = ["arn:aws:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:*"]
+    }
+  }
+}
+
+resource "aws_kms_key" "this" {
+  description             = "${var.account_name} audit bucket and log groups"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+  policy                  = data.aws_iam_policy_document.key.json
+}
+
+resource "aws_kms_alias" "this" {
+  name          = "alias/${var.account_name}-baseline"
+  target_key_id = aws_kms_key.this.key_id
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "audit" {
   bucket = aws_s3_bucket.audit.id
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.this.arn
     }
     bucket_key_enabled = true
   }
@@ -125,10 +168,15 @@ resource "aws_iam_account_password_policy" "this" {
 resource "aws_cloudwatch_log_group" "ops" {
   name              = "/${var.account_name}/ops"
   retention_in_days = var.log_retention_days
+  kms_key_id        = aws_kms_key.this.arn
 }
 
 output "audit_bucket" {
   value = aws_s3_bucket.audit.bucket
+}
+
+output "kms_key_arn" {
+  value = aws_kms_key.this.arn
 }
 
 output "audit_role_arn" {

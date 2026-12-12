@@ -1,0 +1,42 @@
+// The same kind of gate as a scripted (Groovy) pipeline: one parallel branch per account, built from a map.
+// Each branch checks that the environment file points at the account the environment name stands for, so a
+// copied tfvars file that still carries another account's id cannot be applied by mistake.
+properties([
+  parameters([
+    booleanParam(name: 'BREAK_ON_PURPOSE', defaultValue: false, description: 'Lab only: put the wrong account id in the dev file')
+  ])
+])
+
+def accounts = [dev: '111111111111', prod: '222222222222', shared: '333333333333']
+
+node('terraform') {
+  try {
+    stage('Prepare') {
+      sh '''
+        rm -rf aws-accounts && mkdir aws-accounts
+        tar -C /repo/deploy/aws-accounts --exclude=.terraform --exclude=.proof-work -cf - . | tar -C aws-accounts -xf -
+      '''
+      if (params.BREAK_ON_PURPOSE) {
+        sh "sed -i 's/111111111111/222222222222/' aws-accounts/envs/dev.tfvars"
+      }
+    }
+
+    stage('Environment files match their accounts') {
+      def branches = [:]
+      accounts.each { name, id ->
+        branches[name] = {
+          def line = sh(script: "grep deployer_role_arn aws-accounts/envs/${name}.tfvars", returnStdout: true).trim()
+          if (!line.contains(":${id}:")) {
+            error "envs/${name}.tfvars points at the wrong account: expected ${id}, found: ${line}"
+          }
+          sh "terraform fmt -check aws-accounts/envs/${name}.tfvars"
+          echo "${name}: deployer role is in account ${id}"
+        }
+      }
+      parallel branches
+    }
+    currentBuild.description = "accounts checked: ${accounts.keySet().join(', ')}"
+  } finally {
+    cleanWs(deleteDirs: true, notFailBuild: true)
+  }
+}

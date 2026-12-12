@@ -2,6 +2,10 @@ output "audit_bucket" {
   value = module.baseline.audit_bucket
 }
 
+output "kms_key_arn" {
+  value = module.baseline.kms_key_arn
+}
+
 output "audit_role_arn" {
   value = module.baseline.audit_role_arn
 }

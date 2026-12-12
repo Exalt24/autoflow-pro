@@ -64,6 +64,11 @@ variable "log_retention_days" {
   default = 14
 }
 
+variable "log_kms_key_arn" {
+  description = "Customer managed key for the log group. The baseline module creates one per account."
+  type        = string
+}
+
 variable "environment" {
   description = "Plain environment variables. Secrets do not go here."
   type        = map(string)
@@ -75,6 +80,7 @@ data "aws_region" "current" {}
 resource "aws_cloudwatch_log_group" "this" {
   name              = "/ecs/${var.name}"
   retention_in_days = var.log_retention_days
+  kms_key_id        = var.log_kms_key_arn
 }
 
 data "aws_iam_policy_document" "ecs_tasks_trust" {
@@ -108,6 +114,11 @@ resource "aws_iam_role_policy" "execution" {
 
 resource "aws_ecs_cluster" "this" {
   name = var.name
+
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
 }
 
 resource "aws_ecs_task_definition" "this" {

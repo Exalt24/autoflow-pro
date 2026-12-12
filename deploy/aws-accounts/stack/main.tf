@@ -41,6 +41,7 @@ provider "aws" {
     content {
       s3         = endpoints.value
       iam        = endpoints.value
+      kms        = endpoints.value
       sts        = endpoints.value
       ec2        = endpoints.value
       ecs        = endpoints.value
@@ -85,6 +86,7 @@ module "service" {
   desired_count    = var.ecs_desired_count
   assign_public_ip = true
   environment      = var.ecs_environment
+  log_kms_key_arn  = module.baseline.kms_key_arn
 }
 
 module "identity_center" {

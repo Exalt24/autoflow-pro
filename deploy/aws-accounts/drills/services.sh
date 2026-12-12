@@ -24,9 +24,8 @@ tf dev apply -auto-approve -var enable_ecs=true -var ecs_image=public.ecr.aws/do
   -replace='module.service[0].aws_ecs_service.this' | grep -E "must be replaced|^Apply complete"
 tf dev plan -detailed-exitcode -var enable_ecs=true -var ecs_image=public.ecr.aws/docker/library/nginx:1.27.3-alpine | grep -E "No changes"
 
-step "4. shared account: IAM Identity Center permission sets and group assignments"
+step "4. shared account: the IAM Identity Center permission sets from the main run are in place"
 stack_init shared
-tf shared plan | grep -E "^Plan:"
-tf shared apply -auto-approve | grep -E "^Apply complete"
-(cd "$ROOT/stack" && terraform output -no-color permission_set_arns | sed -E 's/ssoins-[0-9a-f]+/ssoins-<instance>/')
+(cd "$ROOT/stack" && terraform output -no-color permission_set_arns | sed -E 's/ssoins-[0-9a-f]+/ssoins-<instance>/; s/ps-[0-9a-z]+/ps-<id>/')
+$PROBE permission-sets 333333333333
 tf shared plan -detailed-exitcode | grep -E "No changes"

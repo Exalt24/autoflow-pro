@@ -1,0 +1,84 @@
+// Declarative pipeline for the Terraform in deploy/aws-accounts. Runs on any agent labelled "terraform".
+// In the lab the sources come from a read-only mount at /repo; on a real server the first stage is `checkout scm`.
+pipeline {
+  agent { label 'terraform' }
+
+  parameters {
+    choice(name: 'ENVIRONMENT', choices: ['dev', 'prod', 'shared'], description: 'The account whose environment files are checked')
+    booleanParam(name: 'BREAK_ON_PURPOSE', defaultValue: false, description: 'Lab only: reformat one file badly so the format gate has to fail')
+  }
+
+  options {
+    timeout(time: 15, unit: 'MINUTES')
+    disableConcurrentBuilds()
+  }
+
+  environment {
+    TF_IN_AUTOMATION   = '1'
+    TF_PLUGIN_CACHE_DIR = '/home/jenkins/tf-plugin-cache'
+  }
+
+  stages {
+    stage('Prepare') {
+      steps {
+        sh '''
+          rm -rf aws-accounts && mkdir aws-accounts
+          tar -C /repo/deploy/aws-accounts --exclude=.terraform --exclude=.proof-work -cf - . | tar -C aws-accounts -xf -
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          terraform version | head -1
+        '''
+        script {
+          if (params.BREAK_ON_PURPOSE) {
+            sh "printf 'variable    \"sloppy\"   {  }\\n' >> aws-accounts/stack/variables.tf"
+          }
+        }
+      }
+    }
+
+    stage('Format') {
+      steps {
+        dir('aws-accounts') {
+          sh 'terraform fmt -check -recursive -diff'
+        }
+      }
+    }
+
+    stage('Environment files') {
+      steps {
+        dir('aws-accounts') {
+          sh '''
+            test -f "envs/${ENVIRONMENT}.tfvars"
+            test -f "envs/backend-${ENVIRONMENT}.hcl"
+            grep -q "accounts/${ENVIRONMENT}/terraform.tfstate" "envs/backend-${ENVIRONMENT}.hcl"
+            echo "environment ${ENVIRONMENT}: variable file and state key agree"
+          '''
+        }
+      }
+    }
+
+    stage('Validate') {
+      parallel {
+        stage('bootstrap') {
+          steps {
+            dir('aws-accounts/bootstrap') {
+              sh 'terraform init -backend=false -input=false -no-color > /dev/null && terraform validate -no-color'
+            }
+          }
+        }
+        stage('stack') {
+          steps {
+            dir('aws-accounts/stack') {
+              sh 'terraform init -backend=false -input=false -no-color > /dev/null && terraform validate -no-color'
+            }
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    success { echo "all gates passed for ${params.ENVIRONMENT}" }
+    failure { echo "a gate failed: nothing is deployed from this build" }
+    always  { cleanWs(deleteDirs: true, notFailBuild: true) }
+  }
+}

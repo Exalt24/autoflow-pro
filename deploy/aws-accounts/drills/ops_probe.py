@@ -68,6 +68,12 @@ def main(argv):
             as_account("iam", argv[2]).get_role(RoleName=argv[3])
         except Exception:
             return 1
+    elif cmd == "permission-sets":
+        sso = as_account("sso-admin", argv[2])
+        arn = os.environ.get("SSO_INSTANCE_ARN", "arn:aws:sso:::instance/ssoins-7223f1a0c1d2e3f4")
+        for ps in sso.list_permission_sets(InstanceArn=arn)["PermissionSets"]:
+            d = sso.describe_permission_set(InstanceArn=arn, PermissionSetArn=ps)["PermissionSet"]
+            print(f"{d['Name']} session={d['SessionDuration']}")
     elif cmd == "describe-service":
         ecs = as_account("ecs", argv[2])
         d = ecs.describe_services(cluster=argv[3], services=[argv[4]])["services"][0]

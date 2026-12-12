@@ -1,0 +1,193 @@
+bash deploy/aws-accounts/proof.sh against a local moto 5.2.5 AWS emulator (three placeholder accounts 111111111111, 222222222222, 333333333333), run 2026-12-13, exit 0. No real AWS account was used.
+# 2026-12-12T16:57:58Z  repo commit 8eb775f plus uncommitted changes
+# emulator: moto 5.2.5 at http://localhost:5000, region ap-southeast-2, path-style S3, static test sign-in
+# Terraform v1.16.6, aws provider 6.75.0
+# account ids are made up (111111111111 dev, 222222222222 prod, 333333333333 shared); no AWS account is touched
+
+## terraform fmt -check on every root and module
+modules\ecs-service\main.tf
+--- old/modules\ecs-service\main.tf
++++ new/modules\ecs-service\main.tf
+@@ -203,7 +203,7 @@
+ resource "aws_cloudwatch_metric_alarm" "cpu" {
+   count = var.create_alarm ? 1 : 0
+ 
+-  alarm_name         = "${var.name}-cpu-high"
++  alarm_name          = "${var.name}-cpu-high"
+   namespace           = "AWS/ECS"
+   metric_name         = "CPUUtilization"
+   statistic           = "Average"
+
+## validate each root
+Success! The configuration is valid.
+
+Success! The configuration is valid.
+
+
+## emulator reset, then bootstrap the state bucket (versioned, encrypted, local state)
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+
+## account dev: init against its own state object, plan, apply, plan again
+Plan: 11 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 11 added, 0 changed, 0 destroyed.
+audit_bucket = "dev-audit-111111111111"
+audit_role_arn = "arn:aws:iam::111111111111:role/dev-security-audit"
+No changes. Your infrastructure matches the configuration.
+
+## account prod: init against its own state object, plan, apply, plan again
+Plan: 11 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 11 added, 0 changed, 0 destroyed.
+audit_bucket = "prod-audit-222222222222"
+audit_role_arn = "arn:aws:iam::222222222222:role/prod-security-audit"
+No changes. Your infrastructure matches the configuration.
+
+## account shared: init against its own state object, plan, apply, plan again
+Plan: 11 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 11 added, 0 changed, 0 destroyed.
+audit_bucket = "shared-audit-333333333333"
+audit_role_arn = "arn:aws:iam::333333333333:role/shared-security-audit"
+No changes. Your infrastructure matches the configuration.
+
+## each account holds only its own audit bucket
+111111111111 (dev) sees: dev-audit-111111111111
+ 
+222222222222 (prod) sees: prod-audit-222222222222
+ 
+333333333333 (shared) sees: shared-audit-333333333333
+ 
+
+## the state bucket holds one object per account
+accounts/dev/terraform.tfstate
+accounts/prod/terraform.tfstate
+accounts/shared/terraform.tfstate
+state versioning: Enabled
+
+## drill: roll back a change, then restore a damaged state file from an earlier object version
+
+## 1. a config change goes out, then is rolled back by applying the previous value
+start: no drift
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+-- the plan against the old value shows exactly the revert:
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+rolled back: no drift
+
+## 2. the state object has one version per apply
+0 serial=4 resources=15 latest=True
+1 serial=3 resources=15 latest=False
+2 serial=2 resources=15 latest=False
+3 serial=1 resources=17 latest=False
+
+## 3. damage the state: forget the audit bucket (a bad 'state rm' or a lost file looks the same)
+Successfully removed 1 resource instance(s).
+-- the plan now wants to create a bucket that already exists:
+  # module.baseline.aws_s3_bucket.audit will be created
+Plan: 5 to add, 0 to change, 4 to destroy.
+plan exit code 2 (2 means it sees changes)
+0 serial=5 resources=14 latest=True
+1 serial=4 resources=15 latest=False
+2 serial=3 resources=15 latest=False
+3 serial=2 resources=15 latest=False
+4 serial=1 resources=17 latest=False
+
+## 4. restore the version from before the damage (the second newest)
+restored version 1 of accounts/dev/terraform.tfstate
+0 serial=4 resources=15 latest=True
+1 serial=5 resources=14 latest=False
+2 serial=4 resources=15 latest=False
+3 serial=3 resources=15 latest=False
+4 serial=2 resources=15 latest=False
+5 serial=1 resources=17 latest=False
+No changes. Your infrastructure matches the configuration.
+state rollback: plan is clean again
+
+## drill: bring an existing hand-made bucket under Terraform with import blocks
+
+## 1. a bucket made by hand, outside Terraform
+legacy-reports-111111111111
+
+## 2. init (local state is fine for the drill) and plan: the import blocks adopt it
+  # aws_s3_bucket.legacy will be imported
+  # aws_s3_bucket_versioning.legacy will be imported
+Plan: 2 to import, 0 to add, 0 to change, 0 to destroy.
+aws_s3_bucket.legacy: Import complete [id=legacy-reports-111111111111]
+aws_s3_bucket_versioning.legacy: Import complete [id=legacy-reports-111111111111]
+Apply complete! Resources: 2 imported, 0 added, 0 changed, 0 destroyed.
+
+## 3. second plan: Terraform now owns it and finds nothing to change (tags and versioning matched)
+No changes. Your infrastructure matches the configuration.
+
+## 4. the hardening step is a normal reviewed change on top, one resource
+Plan: 1 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+No changes. Your infrastructure matches the configuration.
+
+## 5. leave the real bucket alone on cleanup: forget it in state, do not destroy it
+Successfully removed 3 resource instance(s).
+
+## 6. the drill's own throwaway bucket is removed from the emulator so later checks see only what Terraform made
+
+## drill: ECS Fargate service update and rebuild, Identity Center permission sets
+
+## 1. dev: turn the ECS service on (cluster, task definition, role, log group, security group)
+the CPU alarm is part of the same plan, shown here and not applied:
+  # module.service[0].aws_cloudwatch_metric_alarm.cpu[0] will be created
+Plan: 8 to add, 0 to change, 0 to destroy.
+Plan: 7 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 7 added, 0 changed, 0 destroyed.
+{"status": "ACTIVE", "taskDefinition": "dev-web:1", "desired": 1, "circuitBreaker": null}
+
+## 2. a new image tag is a rolling deployment: a new task definition revision, the service updated in place
+module.service[0].aws_ecs_task_definition.this: Refreshing state... [id=dev-web]
+  # module.service[0].aws_ecs_service.this will be updated in-place
+      ~ task_definition                    = "arn:aws:ecs:ap-southeast-2:111111111111:task-definition/dev-web:1" -> (known after apply)
+  # module.service[0].aws_ecs_task_definition.this must be replaced
+-/+ resource "aws_ecs_task_definition" "this" {
+Plan: 1 to add, 1 to change, 1 to destroy.
+Apply complete! Resources: 1 added, 1 changed, 1 destroyed.
+{"status": "ACTIVE", "taskDefinition": "dev-web:2", "desired": 1, "circuitBreaker": null}
+
+## 3. rebuild the service from nothing without touching the cluster, the role or the log group
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+No changes. Your infrastructure matches the configuration.
+
+## 4. shared account: the IAM Identity Center permission sets and assignments, planned (the emulator cannot apply them)
+      4   # module.identity_center[0].aws_ssoadmin_account_assignment.this[...] will be created
+      2   # module.identity_center[0].aws_ssoadmin_managed_policy_attachment.this[...] will be created
+      2   # module.identity_center[0].aws_ssoadmin_permission_set.this[...] will be created
+      1 Plan: 8 to add, 0 to change, 0 to destroy.
+
+## drill: cost hygiene scan finds an unattached volume, an idle Elastic IP and a log group with no expiry
+
+## 1. the account as Terraform left it: nothing idle
+0 finding(s) in account 111111111111
+
+## 2. waste appears (an unattached 100 GiB volume, an idle Elastic IP, a log group with no expiry)
+seeded: vol-276ea451f53d9ea1b eipalloc-9017a41225585106b /drill/forgotten-debug-logs
+  unattached volume: vol-276ea451f53d9ea1b (100 GiB, gp3)
+  unassociated Elastic IP: eipalloc-9017a41225585106b (bills every hour it is idle)
+  log group never expires: /drill/forgotten-debug-logs (0 bytes stored)
+3 finding(s) in account 111111111111
+scan exit code 1 (1 means findings)
+
+## 3. remove it and scan again
+cleaned
+0 finding(s) in account 111111111111
+
+## destroy shared
+Destroy complete! Resources: 11 destroyed.
+
+## destroy prod
+Destroy complete! Resources: 11 destroyed.
+
+## destroy dev
+Destroy complete! Resources: 18 destroyed.
+
+## nothing is left in any account
+111111111111: []
+222222222222: []
+333333333333: []
+
+## the state bucket: reset the emulator (moto cannot delete the bucket's delete markers)
+
+multi-account proof passed
+exit 0

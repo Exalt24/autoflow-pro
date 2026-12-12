@@ -26,7 +26,7 @@ bash deploy/aws-accounts/proof.sh
 bash deploy/aws-accounts/scan.sh               # needs Docker
 ```
 
-`proof.sh` formats and validates every root, bootstraps the state bucket, applies dev, prod and shared in turn and checks no drift after each apply, checks that each audit bucket exists only in its own account, checks that the state bucket holds one object per account, runs the four drills, destroys everything and reads each account back empty. The captured output is in [docs/test-runs](../../docs/test-runs).
+`proof.sh` formats and validates every root, bootstraps the state bucket, applies dev, prod and shared in turn and checks no drift after each apply, checks that each audit bucket exists only in its own account, checks that the state bucket holds one object per account, runs the four drills, destroys the three stacks and reads each account back empty, then resets the emulator (moto cannot delete the state bucket's delete markers, so the bootstrap root is not destroyed here). The captured output is in [docs/test-runs](../../docs/test-runs).
 
 ## The drills
 

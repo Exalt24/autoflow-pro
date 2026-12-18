@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { cancelRun, getWorkflow, startRun } from "../../src/api";
+import { cancelRun, getWorkflow, isUnauthenticated, startRun } from "../../src/api";
 import { pollInterval } from "../../src/progress";
 import { RunCard } from "../../src/RunCard";
 import { colors } from "../../src/theme";
@@ -33,6 +33,7 @@ export default function WorkflowScreen() {
   const cancel = useMutation({ mutationFn: (runId: string) => cancelRun(runId), onSuccess: refresh });
 
   if (query.isPending) return <ActivityIndicator style={styles.center} size="large" color={colors.primary} />;
+  if (query.isError && isUnauthenticated(query.error)) return <Redirect href="/sign-in" />;
   if (query.isError) {
     return (
       <View style={styles.center}>

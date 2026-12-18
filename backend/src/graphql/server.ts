@@ -2,6 +2,7 @@
 // Why Yoga and not Apollo Server: it is built on web standard Request/Response, has a ready Fastify handler and plain
 // plugin hooks (used here for the depth limit), and is one small package; Apollo Server would need its Fastify
 // integration package and a separate plugin API for the same result.
+import { timingSafeEqual } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
 import { createSchema, createYoga, type Plugin } from "graphql-yoga";
 import type { RunLauncher } from "../temporal/client.js";
@@ -17,6 +18,15 @@ export interface ServerOptions {
   store: RunStore;
   launcher: RunLauncher;
   maxDepth?: number;
+  // When set, every /graphql request must carry `authorization: Bearer <token>`; /health stays open. The demo server
+  // reads it from DEMO_ACCESS_TOKEN so the phone client has a real sign in to talk to. Unset keeps the API open.
+  accessToken?: string;
+}
+
+function sameToken(given: string | undefined, expected: string): boolean {
+  const a = Buffer.from(given ?? "");
+  const b = Buffer.from(`Bearer ${expected}`);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function buildSchema() {
@@ -40,6 +50,16 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
     context: () => createContext(opts.store, opts.launcher),
     plugins: [depthPlugin],
   });
+
+  const required = opts.accessToken;
+  if (required) {
+    app.addHook("onRequest", async (req, reply) => {
+      if (!req.url.startsWith("/graphql") || req.method === "OPTIONS") return;
+      if (!sameToken(req.headers.authorization, required)) {
+        return reply.status(401).send({ errors: [{ message: "Sign in required", extensions: { code: "UNAUTHENTICATED" } }] });
+      }
+    });
+  }
 
   app.get("/health", async () => ({ status: "ok", service: "autoflow-graphql" }));
 

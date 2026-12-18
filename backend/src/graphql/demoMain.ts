@@ -90,9 +90,10 @@ async function main(): Promise<void> {
   await seed("Slow job", "A slow wait step, to try the cancel button.", [["open", "navigate"], ["slow-wait", "wait"], ["done", "screenshot"]]);
   await seed("Broken page", "The click step always fails, so the run ends FAILED.", [["open", "navigate"], ["broken-click", "click"]]);
 
-  const app = await buildServer({ store, launcher: new SimulatedLauncher(store) });
+  const accessToken = process.env.DEMO_ACCESS_TOKEN || undefined;
+  const app = await buildServer({ store, launcher: new SimulatedLauncher(store), accessToken });
   await app.listen({ port, host });
-  console.log(`graphql demo up: http://${host}:${port}/graphql (simulated runs, no Temporal)`);
+  console.log(`graphql demo up: http://${host}:${port}/graphql (simulated runs, no Temporal${accessToken ? ", bearer token required" : ""})`);
 }
 
 if (process.argv[1] && /demoMain\.(ts|js)$/.test(process.argv[1])) {

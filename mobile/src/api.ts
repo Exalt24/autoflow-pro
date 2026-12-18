@@ -42,22 +42,66 @@ export class ApiError extends Error {
 
 type Fetch = typeof fetch;
 
-export async function gql<T>(query: string, variables: Record<string, unknown> = {}, doFetch: Fetch = fetch, url = graphqlUrl()): Promise<T> {
-  let res: Response;
+export function isUnauthenticated(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "UNAUTHENTICATED";
+}
+
+export const REQUEST_TIMEOUT_MS = 8000;
+
+// The access token the screens send. The root layout loads it from secure storage before the first screen renders.
+let authToken: string | null = null;
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+}
+export function getAuthToken(): string | null {
+  return authToken;
+}
+
+export interface GqlOptions {
+  /** Overrides the stored token (the sign in screen checks a token before it is saved). */
+  token?: string | null;
+  timeoutMs?: number;
+}
+
+export async function gql<T>(
+  query: string,
+  variables: Record<string, unknown> = {},
+  doFetch: Fetch = fetch,
+  url = graphqlUrl(),
+  opts: GqlOptions = {},
+): Promise<T> {
+  const token = opts.token === undefined ? authToken : opts.token;
+  const timeoutMs = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
+  const controller = new AbortController();
+  // One timer covers the wait for the answer and the read of its body, so a server that stalls cannot hang a screen.
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    res = await doFetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query, variables }),
-    });
-  } catch {
-    throw new ApiError(`Cannot reach the server at ${url}`, "NETWORK");
+    let res: Response;
+    try {
+      res = await doFetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ query, variables }),
+        signal: controller.signal,
+      });
+    } catch {
+      if (controller.signal.aborted) throw new ApiError(`The server did not answer within ${Math.ceil(timeoutMs / 1000)} seconds`, "TIMEOUT");
+      throw new ApiError(`Cannot reach the server at ${url}`, "NETWORK");
+    }
+    if (res.status === 401) throw new ApiError("Sign in required", "UNAUTHENTICATED");
+    if (!res.ok) throw new ApiError(`The server answered ${res.status}`, "HTTP");
+    const body = (await res.json()) as { data?: T; errors?: Array<{ message: string }> };
+    if (body.errors?.length) throw new ApiError(body.errors.map((e) => e.message).join("; "), "GRAPHQL");
+    if (!body.data) throw new ApiError("The server sent no data", "EMPTY");
+    return body.data;
+  } finally {
+    clearTimeout(timer);
   }
-  if (!res.ok) throw new ApiError(`The server answered ${res.status}`, "HTTP");
-  const body = (await res.json()) as { data?: T; errors?: Array<{ message: string }> };
-  if (body.errors?.length) throw new ApiError(body.errors.map((e) => e.message).join("; "), "GRAPHQL");
-  if (!body.data) throw new ApiError("The server sent no data", "EMPTY");
-  return body.data;
+}
+
+/** Asks the server for one workflow with the given token, so the sign in screen can tell a good token from a bad one. */
+export async function verifyToken(token: string, doFetch?: Fetch, url?: string): Promise<void> {
+  await gql(`query { workflows(first: 1) { edges { node { id } } } }`, {}, doFetch, url, { token });
 }
 
 const RUN_FIELDS = `id state createdAt startedAt finishedAt completedSteps totalSteps error cancelRequested`;

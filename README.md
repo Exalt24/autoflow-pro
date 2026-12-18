@@ -42,13 +42,19 @@ flowchart TD
 
 `mobile/` is a React Native app on Expo SDK 58 with expo-router and TanStack Query. It lists the workflows from the GraphQL API, opens one to show its runs with a progress bar per run, starts a run and cancels one that is still going. While any run is moving it asks again every second, and every five seconds once all runs are final.
 
+The demo server can require a bearer token (`DEMO_ACCESS_TOKEN`). The app then opens on a sign-in screen, asks the server whether the token is good before it keeps it in the platform's secure store (`expo-secure-store`), and sends it with every request. A 401 sends the user back to the sign-in screen and is never retried. A read that dropped or got no answer within 8 seconds is retried once, and a mutation is sent once, so a double tap on "Start a run" cannot start two runs from a retry.
+
 | Workflows | Run in progress | Cancelled | Failed |
 | --- | --- | --- | --- |
 | ![The workflow list on an Android emulator, each card with its last run state](mobile/docs/workflows.png) | ![A running Slow job with a Cancel run button](mobile/docs/run-in-progress.png) | ![A Slow job run that ended Cancelled next to an earlier Completed run](mobile/docs/run-cancelled.png) | ![A Broken page run that ended Failed with its error line](mobile/docs/run-failed.png) |
 
 *Recorded in an Android emulator (Expo Go 58, the `rq_test` AVD) against `npm run start:graphql-demo` in `backend/`. That server keeps the same GraphQL schema and run store but moves each run through its steps on timers instead of a Temporal worker, so no browser step runs behind these screens.*
 
-The code is in `mobile/src` (a typed fetch client, the progress helpers) and `mobile/app` (two screens). `cd mobile && npm test` runs 9 tests of the helpers and of the client against a stand-in `fetch`, and `npm run typecheck` runs `tsc` in strict mode. Limits: it runs in Expo Go on an emulator only, there is no store build and no iOS build (no Mac here), the server address comes from `EXPO_PUBLIC_GRAPHQL_URL` (an emulator reaches the laptop through `adb reverse tcp:4000 tcp:4000`), the GraphQL API has no authentication, and there are no push notifications.
+![The sign-in screen on an Android emulator after a wrong token: the field is masked and the line under it reads That token was not accepted](mobile/docs/sign-in-rejected.png)
+
+*Android emulator, the guarded demo server: a wrong token is refused with a message under the field. The right token opens the workflow list, and after a force stop the app reopens on the list because the token is read back from secure storage.*
+
+The code is in `mobile/src` (a typed fetch client with the token, timeout and retry rule, the progress helpers) and `mobile/app` (three screens). `cd mobile && npm test` runs 16 tests of the helpers and of the client against a stand-in `fetch`, and `npm run typecheck` runs `tsc` in strict mode. In `backend/`, `npm run test:graphql-auth` runs 7 checks of the token guard over real HTTP. I broke six lines one at a time (the header, the 401 mapping, the two retry rules, the server's token check and its length compare) and each run failed; that was by hand and the output is not saved. Limits: it runs in Expo Go on an emulator only, there is no store build and no iOS build (no Mac here), the server address comes from `EXPO_PUBLIC_GRAPHQL_URL` (an emulator reaches the laptop through `adb reverse tcp:4000 tcp:4000`), the sign-in is one shared bearer token with no user accounts and no refresh, only the demo server reads it (`main.ts` does not), and there are no push notifications.
 
 ## Run it
 

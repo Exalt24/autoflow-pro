@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { listWorkflows, type WorkflowSummary } from "../src/api";
+import { isUnauthenticated, listWorkflows, type WorkflowSummary } from "../src/api";
 import { pollInterval, runLabel } from "../src/progress";
 import { colors } from "../src/theme";
 
@@ -36,6 +36,7 @@ export default function WorkflowsScreen() {
   });
 
   if (query.isPending) return <ActivityIndicator style={styles.center} size="large" color={colors.primary} />;
+  if (query.isError && isUnauthenticated(query.error)) return <Redirect href="/sign-in" />;
   if (query.isError) {
     return (
       <View style={styles.center}>

@@ -47,3 +47,17 @@ pipelines:
   script:
     - npm ci
     - npm run test:pipelines
+
+mobile:
+  stage: check
+  cache:
+    key:
+      files:
+        - mobile/package-lock.json
+    paths:
+      - .npm/
+  script:
+    - cd mobile
+    - npm ci
+    - npm run typecheck
+    - npm test

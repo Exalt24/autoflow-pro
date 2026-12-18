@@ -65,3 +65,20 @@ jobs:
         displayName: npm ci
       - script: npm run test:pipelines
         displayName: npm run test:pipelines
+
+  - job: mobile
+    timeoutInMinutes: '30'
+    steps:
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '22.x'
+        displayName: Use Node 22
+      - script: npm ci
+        workingDirectory: mobile
+        displayName: npm ci
+      - script: npm run typecheck
+        workingDirectory: mobile
+        displayName: npm run typecheck
+      - script: npm test
+        workingDirectory: mobile
+        displayName: npm test

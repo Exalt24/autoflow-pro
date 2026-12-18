@@ -1,0 +1,25 @@
+Detox 20.51.4 with Jest 30.5.2, run 2026-12-19 on the Android emulator rq_test (x86_64 build).
+App: the debug build of mobile/ (npx expo prebuild, then gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug), JavaScript from Metro on 8081.
+Server: npm run start:graphql-demo with the demo sign-in value set, reached through adb reverse tcp:4000.
+Command: npx detox test -c android.emu.debug
+
+Earlier attempts that failed and why:
+- Gradle build on the long project path: ninja could not create an object folder past 260 characters (react-native-worklets); built from a short path copy instead.
+- First install: the emulator data partition was full (a stale test app was removed).
+- First run: the keyboard covered the sign-in button and the tap landed on the keyboard; the test now submits with the return key.
+- Second run: Sign out matched two views (the button and its text); the test takes the first match.
+
+Result:
+(node:47712) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+sign in: refuses a wrong token and keeps the list closed
+sign in: refuses a wrong token and keeps the list closed [OK]
+sign in: opens the list with the right token and returns to sign in after sign out
+sign in: opens the list with the right token and returns to sign in after sign out [OK]
+PASS e2e/sign-in.test.js (19.542 s)
+  sign in
+    √ refuses a wrong token and keeps the list closed (1661 ms)
+    √ opens the list with the right token and returns to sign in after sign out (3013 ms)
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Time:        19.706 s, estimated 20 s
+Ran all test suites.

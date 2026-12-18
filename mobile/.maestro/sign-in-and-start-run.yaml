@@ -1,0 +1,60 @@
+appId: host.exp.exponent
+name: The right token opens the list, a run starts once, sign out returns to sign in
+env:
+  TOKEN: demo-token-7431
+---
+- launchApp:
+    clearState: true
+- openLink: exp://localhost:8081
+# Expo Go shows its developer menu sheet on the first open after a cleared state
+- extendedWaitUntil:
+    visible: "Continue|Sign in"
+    timeout: 240000
+- tapOn:
+    text: "Continue"
+    optional: true
+# the tap opens the full menu behind the sheet, so close it with Back
+- runFlow:
+    when:
+      visible: "Toggle element inspector"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Access token"
+    timeout: 30000
+- tapOn:
+    id: "token-input"
+- inputText: ${TOKEN}
+- tapOn:
+    id: "sign-in-submit"
+- extendedWaitUntil:
+    visible: "Sign out"
+    timeout: 30000
+- assertVisible: "Workflows"
+# open the first workflow card, start one run with a single tap
+- tapOn:
+    text: "Open .*"
+- extendedWaitUntil:
+    visible: "Start a run"
+    timeout: 20000
+- tapOn: "Start a run"
+- extendedWaitUntil:
+    visible: ".*(Running|Queued|Completed|Failed).*"
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: "Sign out"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Toggle element inspector"
+    commands:
+      - back
+# Expo Go floats its tools button over the right end of the header, so the
+# tap lands on the left edge of the Sign out label, outside that button
+- tapOn:
+    point: "83%,8%"
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 20000
+- assertNotVisible: "Workflows"

@@ -1,0 +1,11 @@
+Maestro 2.14.0, Android emulator rq_test (Expo Go 58), guarded demo server (npm run start:graphql-demo with DEMO_ACCESS_TOKEN set)
+
+cd mobile && maestro test .maestro
+
+Waiting for flows to complete...
+[Passed] The right token opens the list, a run starts once, sign out returns to sign in (39s)
+[Passed] A wrong access token is rejected and nothing is stored (21s)
+
+2/2 Flows Passed in 1m
+
+Earlier runs of the same flows failed twice on Expo Go's first-open developer menu and once on its floating tools button, which sits over the Sign out label; the flows now close the menu and tap the left edge of the label.

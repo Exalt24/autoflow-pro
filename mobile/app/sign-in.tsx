@@ -42,6 +42,7 @@ export default function SignInScreen() {
       <Text style={styles.label}>Access token</Text>
       <TextInput
         accessibilityLabel="Access token"
+        testID="token-input"
         style={styles.input}
         value={token}
         onChangeText={setToken}
@@ -57,7 +58,7 @@ export default function SignInScreen() {
           {error}
         </Text>
       ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Sign in" disabled={busy} onPress={() => void submit()} style={[styles.button, busy && { opacity: 0.6 }]}>
+      <Pressable testID="sign-in-submit" accessibilityRole="button" accessibilityLabel="Sign in" disabled={busy} onPress={() => void submit()} style={[styles.button, busy && { opacity: 0.6 }]}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign in</Text>}
       </Pressable>
     </View>

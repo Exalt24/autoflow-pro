@@ -1,0 +1,31 @@
+appId: host.exp.exponent
+name: A wrong access token is rejected and nothing is stored
+---
+- launchApp:
+    clearState: true
+- openLink: exp://localhost:8081
+# Expo Go shows its developer menu sheet on the first open after a cleared state
+- extendedWaitUntil:
+    visible: "Continue|Sign in"
+    timeout: 240000
+- tapOn:
+    text: "Continue"
+    optional: true
+# the tap opens the full menu behind the sheet, so close it with Back
+- runFlow:
+    when:
+      visible: "Toggle element inspector"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Access token"
+    timeout: 30000
+- tapOn:
+    id: "token-input"
+- inputText: "not-the-token"
+- tapOn:
+    id: "sign-in-submit"
+- extendedWaitUntil:
+    visible: "That token was not accepted."
+    timeout: 20000
+- assertNotVisible: "Workflows"

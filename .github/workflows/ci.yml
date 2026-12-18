@@ -330,8 +330,28 @@ jobs:
       - name: Schema snapshot and generated types are committed
         run: git diff --exit-code -- src/graphql
       - run: npm run test:graphql
+      - run: npm run test:graphql-auth
       - name: Every mutation target still exists in the code
         run: node ../scripts/mutation-check-services.mjs check
+
+  mobile:
+    # The phone client (mobile/): strict typecheck, then the node tests of the helpers, the token header, the 401 and
+    # timeout mapping and the retry rule, against a stand-in fetch. No emulator is needed.
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
 
   rust-cli:
     # The Rust CLI (cli/): format, clippy with warnings as errors, unit tests and the tests against a mock GraphQL server.

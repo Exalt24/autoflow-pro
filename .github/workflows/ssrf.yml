@@ -1,0 +1,50 @@
+name: ssrf
+
+# The workflow URL policy and the engine wiring: the policy unit tests, the engine run in real Chromium against two
+# loopback servers, and the deliberate-break pass. A separate workflow because `paths:` filters a whole workflow and
+# the jobs in ci.yml must keep running on every push. One Linux job, no schedule.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/src/security/**"
+      - "backend/src/services/AutomationEngine.ts"
+      - "backend/tests/*ssrf*"
+      - "backend/tests/*url-policy*"
+      - ".github/workflows/ssrf.yml"
+  pull_request:
+    paths:
+      - "backend/src/security/**"
+      - "backend/src/services/AutomationEngine.ts"
+      - "backend/tests/*ssrf*"
+      - "backend/tests/*url-policy*"
+      - ".github/workflows/ssrf.yml"
+
+concurrency:
+  group: ssrf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ssrf:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run test:url-policy
+      - name: Engine checks in Chromium, with two servers on loopback
+        run: |
+          npx playwright-core install --with-deps chromium
+          npm run test:ssrf
+      - name: Deliberate breaks, every one must turn a test red
+        run: npm run test:ssrf-mutants

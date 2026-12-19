@@ -23,6 +23,7 @@ You build a workflow out of steps (navigate, click, fill, extract, loops, condit
 - Optional archival of old executions to Cloudflare R2 (the default) or AWS S3, chosen with `ARCHIVE_PROVIDER`. It stays off until the matching settings are present.
 - A Supabase Edge Function, `execution-summary` (Deno, `supabase/functions/`), returns a signed-in user's execution counts per workflow. It builds its client from the caller's own token and the anon key, so the same row level security policy that guards the tables decides which rows it can read. Tests and the run are in the table below.
 - GDPR data subject requests (data export, account erasure, log retention) tested with two users on a local Supabase stack.
+- A URL policy for the worker's browser (`backend/src/security/urlPolicy.ts`), from a white box audit that found a workflow could make the worker request internal addresses and read the response. Refuses private, loopback, link local and metadata addresses, `file:` URLs and redirects or sub requests that lead there. A proof of concept test failed first and a 23 mutant pass checks the fix: [docs/ssrf-audit.md](docs/ssrf-audit.md).
 - Anti-blocking for the worker (`backend/src/antibot/`): a coherent browser fingerprint per session (user agent from the real build, locale, timezone and viewport by region), a sticky rotating proxy pool through `PROXY_LIST`, and a detection audit that reads the same signals a bot-test page reads. Measured, with its limits, in [docs/antibot.md](docs/antibot.md).
 
 ## Architecture
@@ -91,6 +92,7 @@ Open http://localhost:3000 and sign up (a local Supabase has email confirmation 
 
 CI runs `npm ci` and `npm run build` for the backend and the frontend, plus `npm run test:pipelines`. A fourth job, `aws-emulator`, starts moto, applies the Terraform in `deploy/aws` to it, runs the archive tests and destroys it again. The 46 scripts in `backend/tests/` run with `tsx` (such as `npm run test:queue`), print their results, and most run against a local Supabase and Redis. The frontend is checked with `npm run lint` and `npx tsc --noEmit`.
 
+- A white box read of the engine found that a navigate, download or `execute_js` step could reach internal addresses (SSRF). `npm run test:ssrf` runs the real engine in Chromium against an internal and a public loopback server: it read the internal secret before the fix and does not after, a separate workflow (`ssrf.yml`) runs it on every change to the engine, and `npm run test:ssrf-mutants` breaks the policy 23 ways. [Audit](docs/ssrf-audit.md), [before](docs/test-runs/2026-12-19-ssrf-before-fix.txt), [after](docs/test-runs/2026-12-19-ssrf-after-fix.txt).
 - A GitHub Copilot CLI review found `0` and `false` read as empty in `conditionEvaluator.ts`. [Fix and run](docs/test-runs/2026-11-27-copilot-cli-review.txt).
 
 ## Personal data (GDPR) notes

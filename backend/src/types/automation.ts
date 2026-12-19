@@ -36,6 +36,8 @@ export interface EngineConfig {
   timeout: number;
   maxConcurrent: number;
   screenshotOnError: boolean;
+  /** Where workflow browsers may go. Unset reads ALLOW_PRIVATE_NAVIGATION, which by default allows no private address. */
+  urlPolicy?: import("../security/urlPolicy.js").UrlPolicy;
 }
 
 export interface ExecutionProgress {

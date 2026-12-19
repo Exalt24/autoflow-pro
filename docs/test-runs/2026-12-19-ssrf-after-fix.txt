@@ -1,0 +1,30 @@
+After the fix: npx tsx tests/test-url-policy.ts, then npx tsx tests/test-ssrf.ts, 2026-12-19, Chromium via playwright-core 1.65.1.
+
+--- test-url-policy
+60 passed, 0 failed
+
+--- test-ssrf
+ok    allowed page loads and extracts
+ok    allowed page touched nothing internal
+ok    a redirect between allowed addresses is followed
+ok    the page with the bouncing image still loads
+ok    the image redirect to an internal address was not followed
+ok    navigate to an internal address is refused by the step
+ok    the internal server saw no request from a direct navigate
+ok    a redirect from an allowed site to an internal one is refused
+ok    the internal server saw no request from the redirect
+ok    a sub request from an allowed page to an internal address is refused
+ok    the internal server saw no sub request
+ok    execute_js cannot fetch an internal address
+ok    a file: URL is refused
+ok    download_file to an internal address is refused by the step
+ok    the internal server saw no request from download_file
+ok    download_file that does not wait finishes and the process survives
+ok    a WebSocket to an internal address never connects
+ok    the page is told the socket failed
+ok    an address written as one decimal number is refused
+ok    the internal server saw no request from the decimal form
+
+20 passed, 0 failed
+
+npm run test:ssrf-mutants (23 mutants): 23 of 23 caught, 0 survived, 2026-12-19. Per mutant: see tests/mutants-ssrf.mjs.

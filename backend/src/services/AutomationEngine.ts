@@ -21,6 +21,7 @@ import {
 } from "../utils/humanBehavior.js";
 import { buildProfile, launchOptionsFor } from "../antibot/fingerprintProfile.js";
 import { ProxyPool, parseProxyList, parseProxyUrl, isProxyFailure } from "../antibot/proxyPool.js";
+import { UrlPolicy, installNavigationGuard } from "../security/urlPolicy.js";
 
 export class AutomationEngine {
   private config: EngineConfig;
@@ -29,8 +30,10 @@ export class AutomationEngine {
   private currentConcurrent: number = 0;
   /** PROXY_LIST (comma or newline separated) turns rotation on; unset, sessions go out directly as before. */
   private proxyPool: ProxyPool | null;
+  private urlPolicy: UrlPolicy;
 
   constructor(config?: Partial<EngineConfig>) {
+    this.urlPolicy = config?.urlPolicy ?? UrlPolicy.fromEnv();
     const proxies = parseProxyList(process.env.PROXY_LIST);
     this.proxyPool = proxies.length ? new ProxyPool(proxies) : null;
     this.config = {
@@ -87,6 +90,10 @@ export class AutomationEngine {
       }
 
       resources.context = await resources.browser.newContext(contextOptions);
+      // A workflow author picks the URLs, so every request this browser makes is checked, redirects and sub requests included.
+      await installNavigationGuard(resources.context, this.urlPolicy, (url, reason) => {
+        void this.log(callbacks, "warn", `Blocked request to ${url}: ${reason}`);
+      });
 
       resources.page = await resources.context.newPage();
       resources.page.setDefaultTimeout(this.config.timeout);
@@ -353,6 +360,8 @@ export class AutomationEngine {
     }
 
     try {
+      const verdict = await this.urlPolicy.decide(url);
+      if (!verdict.ok) return { success: false, error: `Navigation blocked: ${verdict.reason}` };
       await page.goto(url, {
         waitUntil: "domcontentloaded",
         timeout: this.config.timeout,
@@ -923,10 +932,17 @@ export class AutomationEngine {
         };
       }
 
+      if (url) {
+        const verdict = await this.urlPolicy.decide(url);
+        if (!verdict.ok) return { success: false, error: `Download blocked: ${verdict.reason}` };
+      }
+
       let download: any;
       const downloadPromise = page.waitForEvent("download", {
         timeout: this.config.timeout,
       });
+      // When the step does not wait for the file, nothing reads this promise and its timeout would crash the worker.
+      downloadPromise.catch(() => {});
 
       if (triggerMethod === "navigate" && url) {
         await page.goto(url, { waitUntil: "domcontentloaded" });

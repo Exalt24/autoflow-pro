@@ -1,0 +1,37 @@
+Run before the fix: npx tsx tests/test-ssrf.ts against AutomationEngine at commit c63e1fc (no URL policy), 2026-12-19, Chromium via playwright-core 1.65.1.
+ok    allowed page loads and extracts
+ok    allowed page touched nothing internal
+FAIL  navigate to an internal address is refused
+      threw=null extracted={"read":"INTERNAL-SECRET-8f3a91"}
+FAIL  the internal server saw no request from a direct navigate
+      2 hits
+FAIL  a redirect from an allowed site to an internal one is refused
+      threw=null extracted={"read":"INTERNAL-SECRET-8f3a91"}
+FAIL  the internal server saw no request from the redirect
+      2 hits
+FAIL  a sub request from an allowed page to an internal address is refused
+      {"read":"<html><body><p id=\"s\">INTERNAL-SECRET-8f3a91</p></body></html>"}
+FAIL  the internal server saw no sub request
+      1 hits
+FAIL  execute_js cannot fetch an internal address
+      1 hits
+FAIL  a file: URL is refused
+      threw=null extracted={"read":"INTERNAL-SECRET-8f3a91"}
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForEvent: Target page, context or browser has been closed
+=========================== logs ===========================
+waiting for event "download"
+============================================================
+    at AutomationEngine.stepDownloadFile (autoflow-pro\backend\src\services\AutomationEngine.ts:927:36)
+    at AutomationEngine.executeStep (autoflow-pro\backend\src\services\AutomationEngine.ts:256:29)
+    at AutomationEngine.executeWorkflow (autoflow-pro\backend\src\services\AutomationEngine.ts:129:35)
+    at async run (autoflow-pro\backend\tests\test-ssrf.ts:82:5)
+    at async <anonymous> (autoflow-pro\backend\tests\test-ssrf.ts:134:7) {
+  log: []
+}
+
+Node.js v24.18.0
+

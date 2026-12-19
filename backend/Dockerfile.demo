@@ -1,0 +1,22 @@
+# Image for the in-memory GraphQL demo server (src/graphql/demoMain.ts), the one deployed to Railway.
+# It needs no Supabase, Redis or Temporal: runs are simulated on timers and kept in memory.
+# Build from the backend folder: docker build -f Dockerfile.demo -t autoflow-graphql-demo backend
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY tsconfig.json ./
+COPY src ./src
+COPY migrations ./migrations
+RUN npm run build
+
+FROM node:22-slim AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+USER node
+# Railway sets PORT; the demo server listens on 0.0.0.0 when PORT is set. DEMO_ACCESS_TOKEN turns on the bearer guard.
+EXPOSE 8080
+CMD ["node", "dist/src/graphql/demoMain.js"]

@@ -15,4 +15,4 @@ The in-memory GraphQL demo server (`backend/src/graphql/demoMain.ts`, the one th
 
 - The free plan runs the service serverless: it sleeps after 5 to 10 minutes without outbound traffic and the first request afterwards waits for it to wake. The plan includes $5 of usage a month and stops the service when that is spent.
 - The store is memory, so a restart empties the run list.
-- One shared bearer token, no user accounts. The phone client reaches this URL when `EXPO_PUBLIC_GRAPHQL_URL` points at it; the emulator runs in the README used the local server instead.
+- One shared bearer token, no user accounts. The phone client's own `src/api.ts`, run from Node against the live URL, listed the four workflows and mapped a wrong token to its unauthenticated error. The emulator runs in the README used the local server, not this one.

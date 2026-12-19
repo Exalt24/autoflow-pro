@@ -1,0 +1,45 @@
+name: hardening
+
+# The webhook signature fuzz harness with its deliberate breaks, and the container hardening checklist for the API
+# image. Separate from ci.yml so the `paths:` filter only wakes it when those files change. One Linux job, no schedule.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/src/auth/svix.ts"
+      - "backend/tests/*fuzz-svix*"
+      - "backend/Dockerfile"
+      - "deploy/hardening/**"
+      - ".github/workflows/hardening.yml"
+  pull_request:
+    paths:
+      - "backend/src/auth/svix.ts"
+      - "backend/tests/*fuzz-svix*"
+      - "backend/Dockerfile"
+      - "deploy/hardening/**"
+      - ".github/workflows/hardening.yml"
+
+concurrency:
+  group: hardening-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hardening:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Fuzz the Svix signature check, then break it on purpose
+        working-directory: backend
+        run: |
+          npm ci
+          npm run test:fuzz-svix
+          npm run test:fuzz-svix-mutants
+      - name: Container hardening checklist on the API image
+        run: python deploy/hardening/check_api_container.py

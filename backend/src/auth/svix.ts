@@ -58,7 +58,11 @@ export function verifySvixSignature(secret: string, rawBody: Buffer | string, he
     const comma = candidate.indexOf(",");
     if (comma < 0) continue;
     if (candidate.slice(0, comma) !== "v1") continue; // other versions are ignored, not trusted
-    const got = Buffer.from(candidate.slice(comma + 1), "base64");
+    const encoded = candidate.slice(comma + 1);
+    // Node's base64 decoder forgives padding, url safe letters, whitespace and trailing junk, so one MAC would have many
+    // accepted spellings. Only the canonical 44 character form of a 32 byte digest counts (found by tests/fuzz-svix.ts).
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(encoded)) continue;
+    const got = Buffer.from(encoded, "base64");
     // timingSafeEqual needs equal lengths; a wrong length is simply not a match.
     if (got.length === expected.length && timingSafeEqual(got, expected)) matched = true;
   }

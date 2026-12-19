@@ -1,0 +1,63 @@
+build: autoflow-api-hardening-check
+
+== image
+PASS  image user is not root: Config.User='node'
+PASS  no secret looking variable baked in: ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin","NODE_VERSION=22.24.0","YARN_VERSION=1.22.22","NODE_ENV=production","PORT=8080"]
+PASS  only port 8080 exposed: {"8080/tcp":{}}
+
+== compose file
+PASS  compose api service drops every capability: present
+PASS  compose api service read only root: present
+PASS  compose api service no new privileges: present
+PASS  compose api service pid limit: present
+PASS  compose api service memory limit: present
+
+== default run: docker run (default flags)
+PASS  not privileged: HostConfig.Privileged=false
+PASS  host pid and host network not shared: pid= net=bridge ipc=private
+PASS  process 1 is the container's own: /proc/1/comm=sh
+PASS  docker socket not mounted: mounts=[]
+PASS  no docker socket inside: absent
+PASS  process is not root: uid=1000
+PASS  no effective capabilities: CapEff=0000000000000000
+INFO  capability bounding set empty: CapBnd=00000000a80425fb
+PASS  seccomp filter active: Seccomp=2 (2 means a filter is loaded)
+INFO  no_new_privs set: NoNewPrivs=0
+PASS  image files not writable by the app user: touch: cannot touch '/usr/x': Permission denied
+PASS  app folder not writable by the app user: touch: cannot touch '/app/x': Permission denied
+PASS  etc not writable: touch: cannot touch '/etc/x': Permission denied
+PASS  tmp still writable: ok
+PASS  root filesystem flag: ReadonlyRootfs=false
+PASS  escape attempt refused: mount a filesystem: mount: /mnt: must be superuser to use mount.
+PASS  escape attempt refused: new user namespace: unshare: unshare failed: Operation not permitted
+PASS  escape attempt refused: new mount namespace: unshare: unshare failed: Operation not permitted
+PASS  escape attempt refused: write kernel setting: sh: 1: cannot create /proc/sys/kernel/panic: Read-only file system
+PASS  escape attempt refused: change file owner: chown: changing ownership of '/tmp/x': Operation not permitted
+PASS  escape attempt refused: raw block device: ls: cannot access '/dev/sda': No such file or directory
+PASS  node still starts and binds its port: listening
+
+== hardened run: docker run --cap-drop ALL --read-only --tmpfs /tmp --security-opt no-new-privileges --pids-limit 256 --memory 512m
+PASS  not privileged: HostConfig.Privileged=false
+PASS  host pid and host network not shared: pid= net=bridge ipc=private
+PASS  process 1 is the container's own: /proc/1/comm=sh
+PASS  docker socket not mounted: mounts=[]
+PASS  no docker socket inside: absent
+PASS  process is not root: uid=1000
+PASS  no effective capabilities: CapEff=0000000000000000
+PASS  capability bounding set empty: CapBnd=0000000000000000
+PASS  seccomp filter active: Seccomp=2 (2 means a filter is loaded)
+PASS  no_new_privs set: NoNewPrivs=1
+PASS  image files not writable by the app user: touch: cannot touch '/usr/x': Read-only file system
+PASS  app folder not writable by the app user: touch: cannot touch '/app/x': Read-only file system
+PASS  etc not writable: touch: cannot touch '/etc/x': Read-only file system
+PASS  tmp still writable: ok
+PASS  root filesystem read only: ReadonlyRootfs=true
+PASS  escape attempt refused: mount a filesystem: mount: /mnt: must be superuser to use mount.
+PASS  escape attempt refused: new user namespace: unshare: unshare failed: Operation not permitted
+PASS  escape attempt refused: new mount namespace: unshare: unshare failed: Operation not permitted
+PASS  escape attempt refused: write kernel setting: sh: 1: cannot create /proc/sys/kernel/panic: Read-only file system
+PASS  escape attempt refused: change file owner: chown: changing ownership of '/tmp/x': Operation not permitted
+PASS  escape attempt refused: raw block device: ls: cannot access '/dev/sda': No such file or directory
+PASS  node still starts and binds its port: listening
+
+52 checks, 0 must-hold failures, 2 noted differences between default and hardened

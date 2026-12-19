@@ -1,0 +1,19 @@
+
+> backend@1.0.0 test:fuzz-svix-mutants
+> node tests/mutants-fuzz-svix.mjs
+
+caught   non canonical base64 accepted again
+caught   padding made optional
+caught   url safe letters allowed
+caught   timestamp checked in one direction only
+caught   timestamp at the limit refused
+caught   timestamp pattern not anchored
+caught   timestamp may carry a plus sign
+caught   other signature versions trusted
+caught   id left out of the signed text
+caught   a repeated header takes its first value
+caught   empty id passes the header check
+
+11 of 11 mutants caught, 0 survived
+(node:23720) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)

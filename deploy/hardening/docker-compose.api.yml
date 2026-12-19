@@ -1,0 +1,26 @@
+# The API container with the hardened run settings that deploy/hardening/check_api_container.py verifies.
+# Use next to the root compose file:  docker compose -f docker-compose.yml -f deploy/hardening/docker-compose.api.yml up api
+# DATABASE_URL and the other settings come from the environment or an env file, never from this file.
+services:
+  api:
+    build: ../../backend
+    image: autoflow-api
+    user: node
+    ports:
+      - "8080:8080"
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    networks:
+      - autoflow-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy

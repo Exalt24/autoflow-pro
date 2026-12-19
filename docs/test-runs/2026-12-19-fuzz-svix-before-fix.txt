@@ -1,0 +1,15 @@
+seed 20261219, 30000 runs, 7565 untouched valid deliveries, 7565 accepted, 0 crashes
+DIFFERENCE x204: [padding removed] real check says accept, strict check says the opposite. sig="v1,bfinVOTbUNoFeT7DxMH9nD+zW1oTus9BKURESJwMPqg"
+DIFFERENCE x203: [trailing newline] real check says accept, strict check says the opposite. sig="v1,0+COmhhJBjgoomc0AiDbhe3xfndblYilXjNRLP43a+g=\n"
+DIFFERENCE x181: [junk after the padding] real check says accept, strict check says the opposite. sig="v1,Z+eaeSM9Ac+lCnsOUqkHzrimOAKL20tFm4F55RYLma4=AAAA"
+DIFFERENCE x176: [newline inside the signature] real check says accept, strict check says the opposite. sig="v1,ZyNHZhEAUq\n3biThkUvUGtg6TnbYxVlXoZIH3srPVMJg="
+DIFFERENCE x129: [url safe alphabet] real check says accept, strict check says the opposite. sig="v1,uae3Ey_-LwcSKD5AS4Oq9X7XiD_emas5bFkMMyUkmbg="
+DIFFERENCE x11: [version v1a + padding removed] real check says accept, strict check says the opposite. sig="v1,,Tz70KcvtVTNjZPhN348GbrX3hQnE/ttpTBR/diGqjIk"
+DIFFERENCE x10: [empty body, re-signed + junk after the padding] real check says accept, strict check says the opposite. sig="v1,zagScrNY89d3ozrr+/vEKYbrs9nVbjucTUwHCh840UM=AAAA"
+DIFFERENCE x9: [newline inside the signature + padding removed] real check says accept, strict check says the opposite. sig="v1,mDSqWoOPms\n7N0mwn/hWGhqlF50tQaMdB0vUKv9SWJbc"
+DIFFERENCE x9: [semicolon in place of the comma + newline inside the signature] real check says accept, strict check says the opposite. sig="v1,F+wt1xmjvD\nDOmwDoDu1PLBSn8sWxNInSjKPr4ZWYo8U="
+DIFFERENCE x9: [version v2 + junk after the padding] real check says accept, strict check says the opposite. sig="v1,PTJR6TStQkzIMOpAnWL6EyCWOY5vTTdTwyGWFc+gS2k=AAAA"
+DIFFERENCE x9: [junk after the padding + valid signature first, then a wrong one] real check says accept, strict check says the opposite. sig="v1,DEXjvMQ7Tp46AXKI0Re/mQcJOlCIDEEdI2zXqrit5Hg=AAAA v1,yJuGQjbzqZ382lTjaJrsEGri7cDhuOyEVaj/7Bdj2y4="
+DIFFERENCE x8: [padding removed + newline inside the signature] real check says accept, strict check says the opposite. sig="v1,lgeu4njpjp\nuKm+4HWxVTlvlFz1F/7fkglb8L2FjvV5Y"
+1490 differences in 283 distinct mutation combinations
+FUZZ FAILED

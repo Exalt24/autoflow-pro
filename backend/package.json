@@ -74,6 +74,8 @@
     "test:gdpr": "tsx tests/test-gdpr.ts",
     "test:clerk": "tsx tests/test-clerk-auth.ts",
     "test:clerk-mutants": "node tests/mutants-clerk.mjs",
+    "test:fuzz-svix": "tsx tests/fuzz-svix.ts",
+    "test:fuzz-svix-mutants": "node tests/mutants-fuzz-svix.mjs",
     "test:banking": "tsx tests/test-banking.ts",
     "test:banking-mutants": "node tests/mutants-banking.mjs",
     "test:url-policy": "tsx tests/test-url-policy.ts",

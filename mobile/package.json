@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "detox test -c android.emu.debug",
-    "sentry:sourcemaps": "expo export --platform android --source-maps && node node_modules/@sentry/react-native/scripts/expo-upload-sourcemaps.js dist"
+    "sentry:sourcemaps": "node scripts/sentry-sourcemaps.mjs"
   },
   "dependencies": {
     "@sentry/react-native": "~8.28.1",
@@ -28,6 +28,7 @@
     "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
+    "@sentry/cli": "^4.9.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",

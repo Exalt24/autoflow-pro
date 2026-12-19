@@ -72,7 +72,9 @@ Both the API and the phone client report unexpected errors to Sentry, one projec
 
 ## Hosted demo server (Railway)
 
-The in-memory GraphQL demo server runs on a free Railway plan from `backend/Dockerfile.demo`, with a health check on `/health` and a bearer token on `/graphql`. `GET /health` answers 200, and a run started through the live URL went from QUEUED to COMPLETED. It sleeps when idle on the free plan and holds its runs in memory. Details and the two crashed first deploys are in [docs/railway.md](docs/railway.md).
+The in-memory GraphQL demo server runs on a free Railway plan from `backend/Dockerfile.demo`, with a health check on `/health`. `GET /health` answers 200, and a run started through the live URL went from QUEUED to COMPLETED.
+
+`/graphql` needs a bearer token and refuses a call without one. The server sleeps when idle on the free plan and holds its runs in memory. Details and the two crashed first deploys are in [docs/railway.md](docs/railway.md).
 
 ## Run it
 

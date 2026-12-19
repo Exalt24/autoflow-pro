@@ -1,3 +1,4 @@
+import { initMonitoring, reportError, flushMonitoring } from "./monitoring/sentry.js";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
@@ -19,6 +20,9 @@ import { archivalService } from "./services/ArchivalService.js";
 import { registerSecurityHeaders } from "./middleware/securityHeaders.js";
 import { sanitizeRequest } from "./middleware/sanitize.js";
 import { logger, logError, logInfo, logArchival } from "./utils/logger.js";
+
+// Error monitoring is on only when SENTRY_DSN is set (src/monitoring/sentry.ts).
+initMonitoring();
 
 const fastify = Fastify({
   bodyLimit: 1048576, // 1MB limit
@@ -71,6 +75,8 @@ fastify.setErrorHandler((error, request, reply) => {
   });
 
   const statusCode = (error as any).statusCode || 500;
+  // A 4xx is the client's mistake; only a server error is a bug worth an alert.
+  if (statusCode >= 500) reportError(err, { method: request.method, url: request.url.split("?")[0], userId: (request as any).user?.id });
   const isDev = process.env.NODE_ENV !== "production";
   reply.status(statusCode).send({
     error: err.name || "Internal Server Error",
@@ -164,6 +170,8 @@ const start = async () => {
     `);
   } catch (err) {
     logError(err as Error, { context: "startup" });
+    reportError(err, { context: "startup" });
+    await flushMonitoring(2000);
     process.exit(1);
   }
 };

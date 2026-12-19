@@ -4,7 +4,9 @@
 // integration package and a separate plugin API for the same result.
 import { timingSafeEqual } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
-import { createSchema, createYoga, type Plugin } from "graphql-yoga";
+import { GraphQLError } from "graphql";
+import { createSchema, createYoga, maskError, type Plugin } from "graphql-yoga";
+import { reportError } from "../monitoring/sentry.js";
 import type { RunLauncher } from "../temporal/client.js";
 import { createContext, type GraphQLContext } from "./context.js";
 import { depthLimitRule } from "./depthLimit.js";
@@ -46,7 +48,15 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
     landingPage: false,
     logging: false,
     // An error that is not a GraphQLError is a bug: the client sees "Unexpected error." and no stack.
-    maskedErrors: true,
+    // The same masking, plus a report to Sentry (a no-op unless monitoring is on) so the bug is not only hidden from the client.
+    maskedErrors: {
+      maskError(error, message, isDev) {
+        const original = (error as { originalError?: unknown }).originalError ?? error;
+        // A GraphQLError is something the API chose to tell the client (bad input, not found); only the rest is a bug.
+        if (!(original instanceof GraphQLError)) reportError(original, { source: "graphql" });
+        return maskError(error, message, isDev);
+      },
+    },
     context: () => createContext(opts.store, opts.launcher),
     plugins: [depthPlugin],
   });

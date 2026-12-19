@@ -5,11 +5,13 @@
 import { createActivities, DryRunExecutor, FileRunArchive } from "../temporal/activities.js";
 import { TemporalRunLauncher } from "../temporal/client.js";
 import { createRunWorker } from "../temporal/worker.js";
+import { initMonitoring } from "../monitoring/sentry.js";
 import { TASK_QUEUE } from "../temporal/types.js";
 import { buildServer } from "./server.js";
 import { MemoryRunStore } from "./store.js";
 
 async function main(): Promise<void> {
+  initMonitoring();
   const address = process.env.TEMPORAL_ADDRESS ?? "localhost:7233";
   const namespace = process.env.TEMPORAL_NAMESPACE ?? "default";
   const taskQueue = process.env.TEMPORAL_TASK_QUEUE ?? TASK_QUEUE;

@@ -4,6 +4,7 @@
 // GRAPHQL_HOST defaults to 127.0.0.1; an emulator reaches it through `adb reverse tcp:4000 tcp:4000`.
 import type { RunLauncher } from "../temporal/client.js";
 import type { ArchiveRecord, RunInput, RunStatus } from "../temporal/types.js";
+import { initMonitoring } from "../monitoring/sentry.js";
 import { buildServer } from "./server.js";
 import { MemoryRunStore } from "./store.js";
 
@@ -80,7 +81,9 @@ export class SimulatedLauncher implements RunLauncher {
 }
 
 async function main(): Promise<void> {
-  const port = Number(process.env.GRAPHQL_PORT ?? 4000);
+  initMonitoring();
+  // A host such as Railway names the port PORT and needs the server on 0.0.0.0; GRAPHQL_PORT and GRAPHQL_HOST still win.
+  const port = Number(process.env.GRAPHQL_PORT ?? process.env.PORT ?? 4000);
   const host = process.env.GRAPHQL_HOST ?? "127.0.0.1";
   const store = new MemoryRunStore();
   const seed = (name: string, description: string, steps: Array<[string, string]>) =>

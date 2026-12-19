@@ -1,5 +1,5 @@
 ---
-status: open
+status: fixed
 found: 2026-12-19
 ---
 
@@ -19,6 +19,10 @@ Reproduced on the emulator: with the stall proxy between the phone and the demo 
 
 - Unit: `tests/lost-start.test.ts` runs the start flow against a stand-in server that creates the run and then holds the answer back. Before the fix the flow reported a failure with the run already there.
 - Emulator: `node tools/stall-proxy.mjs`, then `adb reverse tcp:4000 tcp:4001`, sign in with the demo token and tap Start a run on Quick check.
+
+## Verified
+
+`npm test` passes 27 of 27 (6 in `tests/lost-start.test.ts`, which failed 3 of 6 before the fix). On the Android emulator the same tap now shows `The run did start, the answer got lost on the way.` with one new run in the list (`docs/test-runs/002-after.png`, run note `docs/test-runs/002-run-note.txt`). This was run on an emulator, not on a physical phone.
 
 ## Fix
 

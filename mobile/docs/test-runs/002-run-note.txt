@@ -1,0 +1,8 @@
+Run of 2026-12-19 on the Android emulator (AVD stillferry_test, Android 14, Expo Go 58, 1080 by 2400), app served by Metro, backend is the in-memory demo GraphQL server (backend/src/graphql/demoMain.ts) behind mobile/tools/stall-proxy.mjs, which sends the start answer's headers and half its body and holds the rest for 12 seconds. The app's own timer is 8 seconds.
+
+Steps: sign in with the demo token, open Quick check, tap Start a run, wait 11 seconds, read the screen.
+
+Before the fix (002-before.png, commit 4ba82fb): red "The server did not answer within 8 seconds" with a Completed run already listed under it and the button live again.
+After the fix (002-after.png): "The run did start, the answer got lost on the way." and two Completed runs in total (the one from the first run, one from this tap); no red failure line, one run made by the tap.
+
+Unit tests: npm test, 27 pass (tests/lost-start.test.ts 6, tests/body-timeout.test.ts 2).

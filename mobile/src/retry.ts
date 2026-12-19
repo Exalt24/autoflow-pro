@@ -5,6 +5,6 @@ import { ApiError, isUnauthenticated } from "./api";
 /** One more try for a dropped connection, a timeout or a server error; none for a bad token or an answer that said no. */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (isUnauthenticated(error)) return false;
-  if (error instanceof ApiError && (error.code === "GRAPHQL" || error.code === "EMPTY")) return false;
+  if (error instanceof ApiError && (error.code === "GRAPHQL" || error.code === "EMPTY" || error.code === "BAD_BODY")) return false;
   return failureCount < 1;
 }

@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "
 import { cancelRun, getWorkflow, isUnauthenticated, startRun } from "../../src/api";
 import { pollInterval } from "../../src/progress";
 import { RunCard } from "../../src/RunCard";
+import { startOnce } from "../../src/startRun";
 import { colors } from "../../src/theme";
 
 export default function WorkflowScreen() {
@@ -24,7 +25,12 @@ export default function WorkflowScreen() {
     void client.invalidateQueries({ queryKey: ["workflows"] });
   };
   const start = useMutation({
-    mutationFn: () => startRun(id),
+    // A lost answer is checked against the run list before it is shown as a failure (docs/bugs/002-lost-start-answer.md).
+    mutationFn: () =>
+      startOnce(new Set((query.data?.runs ?? []).map((r) => r.id)), {
+        start: () => startRun(id),
+        runs: async () => (await getWorkflow(id))?.runs ?? [],
+      }),
     onSuccess: () => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       refresh();
@@ -71,6 +77,7 @@ export default function WorkflowScreen() {
               <Text style={styles.startText}>{start.isPending ? "Starting..." : "Start a run"}</Text>
             </Pressable>
             {start.isError ? <Text style={styles.error}>{start.error.message}</Text> : null}
+            {start.data?.kind === "recovered" ? <Text style={styles.muted}>The run did start, the answer got lost on the way.</Text> : null}
             {cancel.isError ? <Text style={styles.error}>{cancel.error.message}</Text> : null}
           </View>
         }

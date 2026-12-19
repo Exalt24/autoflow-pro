@@ -90,7 +90,14 @@ export async function gql<T>(
     }
     if (res.status === 401) throw new ApiError("Sign in required", "UNAUTHENTICATED");
     if (!res.ok) throw new ApiError(`The server answered ${res.status}`, "HTTP");
-    const body = (await res.json()) as { data?: T; errors?: Array<{ message: string }> };
+    // The timer also covers the body, so a body that stalls is aborted here and must read as the same timeout as a stalled answer.
+    let body: { data?: T; errors?: Array<{ message: string }> };
+    try {
+      body = (await res.json()) as typeof body;
+    } catch {
+      if (controller.signal.aborted) throw new ApiError(`The server did not answer within ${Math.ceil(timeoutMs / 1000)} seconds`, "TIMEOUT");
+      throw new ApiError("The server sent an answer the app could not read", "BAD_BODY");
+    }
     if (body.errors?.length) throw new ApiError(body.errors.map((e) => e.message).join("; "), "GRAPHQL");
     if (!body.data) throw new ApiError("The server sent no data", "EMPTY");
     return body.data;

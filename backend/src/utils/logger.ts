@@ -1,10 +1,15 @@
+import dotenv from "dotenv";
 import pino from "pino";
-import { env } from "../config/environment.js";
+
+// Only NODE_ENV is read here, so the logger does not pull in the Supabase and Redis checks of config/environment.ts:
+// the GraphQL demo server (demoMain.ts) imports this file and runs without either.
+dotenv.config();
+const NODE_ENV = process.env.NODE_ENV || "development";
 
 export const logger = pino({
-  level: env.NODE_ENV === "production" ? "info" : "debug",
+  level: NODE_ENV === "production" ? "info" : "debug",
   transport:
-    env.NODE_ENV === "development"
+    NODE_ENV === "development"
       ? {
           target: "pino-pretty",
           options: {

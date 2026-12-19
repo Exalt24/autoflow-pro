@@ -13,7 +13,11 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "./plugins/withDetox"
+      "./plugins/withDetox",
+      [
+        "@sentry/react-native/expo",
+        { "url": "https://de.sentry.io", "organization": "daniel-alexis-cruz", "project": "autoflow-pro-mobile" }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

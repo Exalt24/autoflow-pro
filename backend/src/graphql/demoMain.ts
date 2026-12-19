@@ -84,7 +84,7 @@ async function main(): Promise<void> {
   initMonitoring();
   // A host such as Railway names the port PORT and needs the server on 0.0.0.0; GRAPHQL_PORT and GRAPHQL_HOST still win.
   const port = Number(process.env.GRAPHQL_PORT ?? process.env.PORT ?? 4000);
-  const host = process.env.GRAPHQL_HOST ?? "127.0.0.1";
+  const host = process.env.GRAPHQL_HOST ?? (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
   const store = new MemoryRunStore();
   const seed = (name: string, description: string, steps: Array<[string, string]>) =>
     store.createWorkflow({ name, description, steps: steps.map(([id, type]) => ({ id, type })) });

@@ -135,6 +135,8 @@ The tfgraph plan checker and the order pipeline are described in [docs](docs/ci-
 
 The lease queue in [`leasequeue/`](leasequeue/README.md) is a small Go work queue where a worker holds a job through a lease, and a worker that wakes up after another worker took the job is refused by the queue and by a resource that checks the fence. It has an in-memory store and a Postgres store, a seeded simulation, and a mutation pass; the limits are in [docs/lease-queue.md](docs/lease-queue.md).
 
+The machine a worker would run on at a customer's site is in [`node-lab/`](node-lab/README.md): an Ubuntu image with systemd as PID 1 that runs Xvfb, one persistent headed Chromium, a Node agent that attaches over the Chrome DevTools Protocol and keeps its jobs in a PGlite ledger, libvirt with QEMU guests and key only SSH, with a note on the Tailscale link between my own two PCs in [`node-lab/docs/remote-access.md`](node-lab/docs/remote-access.md). `node scripts/verify_node.mjs` boots it and kills the browser and the agent mid job; the saved run is in [`node-lab/docs/test-runs/`](node-lab/docs/test-runs).
+
 ## Next steps
 
 - The API rate limit is 100 requests per 15 minutes per client, counted in the backend process. A shared store for the counter is next.
@@ -144,7 +146,7 @@ The lease queue in [`leasequeue/`](leasequeue/README.md) is a small Go work queu
 
 ## Stack
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, React Flow, Recharts, React Native with Expo (the phone client), Fastify 5, Playwright, BullMQ, Socket.IO, Supabase (Postgres, Auth, Row Level Security, Edge Functions in Deno and pg_cron) and Redis. Storage and messaging add Cloudflare R2, AWS S3 and RabbitMQ. Infrastructure is Terraform, Kubernetes (EKS), Helm, Traefik, Amazon Athena and Glue. The rest is Temporal, GraphQL (Yoga, zod, DataLoader), Rust (clap, reqwest, tokio), Go (the tfgraph plan checker), Nixpacks and Python (the serverless order pipeline: SQS, DynamoDB, Step Functions, Lambda handlers, SNS, EventBridge and Bedrock, tested with moto and pytest). When hosted it ran on free tiers (Vercel, Render, Supabase, Upstash).
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, React Flow, Recharts, React Native with Expo (the phone client), Fastify 5, Playwright, BullMQ, Socket.IO, Supabase (Postgres, Auth, Row Level Security, Edge Functions in Deno and pg_cron) and Redis. Storage and messaging add Cloudflare R2, AWS S3 and RabbitMQ. Infrastructure is Terraform, Kubernetes (EKS), Helm, Traefik, Amazon Athena and Glue. The rest is Temporal, GraphQL (Yoga, zod, DataLoader), Rust (clap, reqwest, tokio), Go (the tfgraph plan checker), Nixpacks, the node lab (systemd, Xvfb, libvirt, QEMU, PGlite) and Python (the serverless order pipeline: SQS, DynamoDB, Step Functions, Lambda handlers, SNS, EventBridge and Bedrock, tested with moto and pytest). When hosted it ran on free tiers (Vercel, Render, Supabase, Upstash).
 
 ## License
 

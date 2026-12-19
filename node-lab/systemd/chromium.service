@@ -1,0 +1,19 @@
+[Unit]
+Description=Persistent Chromium (headed, on the virtual display, debugging port 9222)
+After=xvfb.service
+Requires=xvfb.service
+
+[Service]
+User=fleet
+Environment=DISPLAY=:99
+StateDirectory=fleet
+# --no-sandbox because the container is the isolation here; a real machine would use the sandbox
+ExecStart=/usr/local/bin/fleet-chromium --no-sandbox --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=/var/lib/fleet/profiles/default --no-first-run --no-default-browser-check --disable-gpu --window-size=1280,800 about:blank
+# a clean stop through CDP so the profile is flushed; SIGTERM alone lost a fresh cookie
+ExecStop=/usr/bin/node /opt/fleet/src/close_browser.ts
+TimeoutStopSec=20
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+[Unit]
+Description=Node agent: PGlite ledger, job intake and the CDP worker loop
+After=chromium.service fixture-site.service
+Wants=chromium.service
+
+[Service]
+User=fleet
+StateDirectory=fleet
+Environment=LEDGER_DIR=/var/lib/fleet/ledger
+Environment=CDP_URL=http://127.0.0.1:9222
+Environment=LEASE_MS=3000
+Environment=AGENT_TOKEN=lab-token
+ExecStart=/usr/bin/node /opt/fleet/src/main.ts
+Restart=always
+RestartSec=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/fleet
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

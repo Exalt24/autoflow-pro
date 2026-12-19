@@ -1,0 +1,57 @@
+node-lab verify, 2026-12-19T02:30:43.224Z
+PASS systemd is PID 1 and finished booting: is-system-running: running
+  failed units: none
+PASS xvfb.service is active
+PASS chromium.service is active
+PASS fixture-site.service is active
+PASS node-agent.service is active
+PASS Chromium answers on its debugging port
+PASS the agent answers on its port
+PASS Chromium runs with DISPLAY=:99 under Xvfb: DISPLAY=:99, Xvfb processes 1
+PASS no headless flag on the browser command line
+PASS a file:// job is refused with 400 and nothing is stored: HTTP 400
+PASS a request without the bearer token is refused: HTTP 401
+PASS a valid job is accepted (202)
+PASS the job ran in the persistent browser: title "Fixture site", Chrome/161.0.8219.4, headed true
+PASS the same job id sent again is not queued twice
+PASS CDP network shaping (Network.emulateNetworkConditions) slows the visit: median 516 ms without, 859 ms with 500 ms latency (cold first visit 495 ms)
+PASS control: a fresh profile sends no cookie: cookie:none
+PASS control: the cookie is there in the same browser before the restart: cookie:fleet=profile-ok
+PASS after a browser restart the profile still holds the cookie: cookie:fleet=profile-ok
+PASS systemd restarts a Chromium that was killed with SIGKILL: pid 885 to 1092, restarts 1
+PASS the agent re-attaches and finishes the next job: attempts 1
+PASS the slow job is leased by the agent
+PASS systemd restarts the agent killed with SIGKILL: pid 126 to 1344
+PASS the job leased at the crash is run again after its lease ends, once: attempts 2, token 2
+PASS a job acknowledged with 202 survives an immediate SIGKILL of the agent: HTTP 202, state done
+PASS no job is stuck or dead at the end: {"pending":0,"leased":0,"done":14,"dead":0}
+  agent log tail:
+2026-12-19T02:31:03.353Z done d1
+    node-agent.service: Sent signal SIGKILL to main process 1344 (node) on client request.
+    node-agent.service: Main process exited, code=killed, status=9/KILL
+    node-agent.service: Failed with result 'signal'.
+    node-agent.service: Consumed 1.546s CPU time, 337.4M memory peak, 0B memory swap peak.
+    node-agent.service: Scheduled restart job, restart counter is at 2.
+    Started node-agent.service - Node agent: PGlite ledger, job intake and the CDP worker loop.
+    2026-12-19T02:31:05.026Z agent listening on 127.0.0.1:8700, ledger /var/lib/fleet/ledger, browser http://127.0.0.1:9222
+PASS sshd is active under systemd
+PASS an operator key logs in and reads the unit states over SSH: active active active
+PASS password login is refused: root@127.0.0.1: Permission denied (publickey).
+  /dev/kvm node: present, cannot-open; libvirt 10.0.0; QEMU QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
+PASS KVM cannot be used on this host, so guests run under software emulation: the guest XML is type qemu
+PASS libvirtd is active under systemd: qemu:///system
+PASS virsh defines and starts dealer-pc-1 (software emulation, no /dev/kvm): Domain 'dealer-pc-1' defined from /tmp/dealer-pc-1.xml | Domain 'dealer-pc-1' started
+PASS virsh defines and starts dealer-pc-2 (software emulation, no /dev/kvm): Domain 'dealer-pc-2' defined from /tmp/dealer-pc-2.xml | Domain 'dealer-pc-2' started
+PASS dealer-pc-1 boots a Linux guest and prints to its serial console
+PASS dealer-pc-2 boots a Linux guest and prints to its serial console
+  virsh list --all:
+    Id   Name          State
+    -----------------------------
+     1    dealer-pc-1   running
+     2    dealer-pc-2   running
+PASS both guests are running
+PASS virsh destroy stops one guest and leaves the other running
+PASS virsh autostart marks a guest to start with the host
+PASS virsh undefine removes both guests
+
+all steps passed

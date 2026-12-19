@@ -1,0 +1,19 @@
+<domain type='qemu'>
+  <name>@NAME@</name>
+  <memory unit='MiB'>512</memory>
+  <vcpu>1</vcpu>
+  <os>
+    <type arch='x86_64' machine='q35'>hvm</type>
+    <kernel>/var/lib/fleet-guest/vmlinuz-virt</kernel>
+    <initrd>/var/lib/fleet-guest/initramfs-virt</initrd>
+    <cmdline>console=ttyS0</cmdline>
+  </os>
+  <on_poweroff>destroy</on_poweroff>
+  <on_crash>destroy</on_crash>
+  <devices>
+    <serial type='file'>
+      <source path='/var/log/libvirt/@NAME@.serial.log'/>
+      <target port='0'/>
+    </serial>
+  </devices>
+</domain>

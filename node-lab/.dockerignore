@@ -1,0 +1,6 @@
+node_modules
+ledger-data
+docs
+scripts
+test
+*.log

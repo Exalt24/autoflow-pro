@@ -353,6 +353,25 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  node-lab:
+    # The dealership-style node (node-lab/): strict typecheck and the vitest suite, which runs against a PGlite
+    # ledger in a temporary folder. No browser, Xvfb or systemd is needed here.
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node-lab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: node-lab/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   rust-cli:
     # The Rust CLI (cli/): format, clippy with warnings as errors, unit tests and the tests against a mock GraphQL server.
     timeout-minutes: 30

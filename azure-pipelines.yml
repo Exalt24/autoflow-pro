@@ -82,3 +82,20 @@ jobs:
       - script: npm test
         workingDirectory: mobile
         displayName: npm test
+
+  - job: node-lab
+    timeoutInMinutes: '30'
+    steps:
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '22.x'
+        displayName: Use Node 22
+      - script: npm ci
+        workingDirectory: node-lab
+        displayName: npm ci
+      - script: npm run typecheck
+        workingDirectory: node-lab
+        displayName: npm run typecheck
+      - script: npm test
+        workingDirectory: node-lab
+        displayName: npm test

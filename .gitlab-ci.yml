@@ -61,3 +61,17 @@ mobile:
     - npm ci
     - npm run typecheck
     - npm test
+
+node-lab:
+  stage: check
+  cache:
+    key:
+      files:
+        - node-lab/package-lock.json
+    paths:
+      - .npm/
+  script:
+    - cd node-lab
+    - npm ci
+    - npm run typecheck
+    - npm test

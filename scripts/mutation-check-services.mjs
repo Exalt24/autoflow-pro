@@ -77,7 +77,7 @@ const mutants = [
   m("graphql", "an ended run can be cancelled again", G + "resolvers.ts", "if (TERMINAL_STATES.has(run.state)) {", "if (false) {"),
   m("graphql", "a run that never started stays QUEUED", G + "resolvers.ts", 'await ctx.store.markRunFailed(run.id, "could not start the Temporal workflow");', ""),
   m("graphql", "cancel does not signal Temporal", G + "resolvers.ts", "await ctx.launcher.cancel(run.id);", ""),
-  m("graphql", "unexpected errors are shown to the client", G + "server.ts", "maskedErrors: true,", "maskedErrors: false,"),
+  m("graphql", "unexpected errors are shown to the client", G + "server.ts", "return maskError(error, message, isDev);", "return error as Error;"),
   m("graphql", "runs come oldest first", G + "store.ts", ".sort((a, b) => b.seq - a.seq);", ".sort((a, b) => a.seq - b.seq);"),
   m("graphql", "a page starts at the cursor run again (a repeat)", G + "store.ts", "r.seq < page.after!.seq", "r.seq <= page.after!.seq"),
   m("graphql", "hasNextPage is always false", G + "store.ts", "hasNextPage: rest.length > page.first,", "hasNextPage: false,"),

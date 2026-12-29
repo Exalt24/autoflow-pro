@@ -50,6 +50,9 @@ jobs:
       - script: npm run lint
         workingDirectory: frontend
         displayName: npm run lint
+      - script: npm test
+        workingDirectory: frontend
+        displayName: npm test
       - script: npm run build
         workingDirectory: frontend
         displayName: npm run build

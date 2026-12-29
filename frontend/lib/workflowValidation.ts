@@ -37,7 +37,6 @@ export function validateStepConfig(step: WorkflowStep): ValidationError | null {
       break;
 
     case "click":
-    case "fill":
     case "extract":
     case "scroll":
     case "hover":
@@ -50,6 +49,12 @@ export function validateStepConfig(step: WorkflowStep): ValidationError | null {
       break;
 
     case "fill":
+      if (!config.selector) {
+        return {
+          field: `step-${step.id}`,
+          message: "Selector is required for fill step",
+        };
+      }
       if (!config.value) {
         return {
           field: `step-${step.id}`,

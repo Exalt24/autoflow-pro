@@ -34,6 +34,7 @@ export const ExecutionList = memo(function ExecutionList({
   >("all");
   const [reloadToken, setReloadToken] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [executionToDelete, setExecutionToDelete] = useState<Execution | null>(
     null
@@ -67,9 +68,12 @@ export const ExecutionList = memo(function ExecutionList({
         if (cancelled) return;
         setExecutions(result.executions);
         setTotal(result.total);
+        setLoadFailed(false);
       })
       .catch((error) => {
-        if (!cancelled) console.error("Failed to fetch executions:", error);
+        if (cancelled) return;
+        console.error("Failed to fetch executions:", error);
+        setLoadFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -138,6 +142,15 @@ export const ExecutionList = memo(function ExecutionList({
               />
             ))}
           </div>
+        ) : loadFailed ? (
+          <Card>
+            <div role="alert" className="p-12 text-center">
+              <p className="text-red-600 mb-4">Could not load executions</p>
+              <Button variant="outline" onClick={() => setReloadToken((token) => token + 1)}>
+                Try again
+              </Button>
+            </div>
+          </Card>
         ) : executions.length === 0 ? (
           <Card>
             <div className="p-12 text-center">
@@ -210,6 +223,7 @@ export const ExecutionList = memo(function ExecutionList({
                         size="sm"
                         onClick={() => confirmDelete(execution)}
                         loading={actionLoading === execution.id}
+                        aria-label="Delete execution"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

@@ -17,6 +17,19 @@ Two stores sit behind one `Store` interface: `leasequeue.Memory` (a mutex) and `
 
 `fenced` is the demonstrator: a tiny key value store that accepts a write only if its token is at least the highest token it has seen for that key. The scenario test has worker A claim, pause past its ttl, worker B reclaim with a higher token and write, then A wake up. The resource refuses A's write and the queue refuses A's `Complete`. The control test runs the same story against a resource with no check, and A's stale write wins, which is the harm the check prevents.
 
+## HTTP API
+
+`httpapi` puts the same store behind HTTP with `net/http`, for workers that are not written in Go. A middleware checks a bearer token on every route and gives it one role (a producer adds jobs, a worker claims and finishes them), another writes one log line per request, and a stale lease token answers 409 without changing the job. Its tests drive a real `httptest` server over the in-memory store.
+
+| Route | Role |
+| --- | --- |
+| `POST /jobs` | producer |
+| `GET /jobs/{id}` | producer or worker |
+| `POST /claims` | worker |
+| `POST /jobs/{id}/heartbeat`, `/complete`, `/fail` | worker |
+
+`PRODUCER_TOKEN=... WORKER_TOKEN=... go run ./cmd/serve` serves it on 127.0.0.1:8088 over the in-memory store.
+
 ## Run it
 
 ```

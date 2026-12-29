@@ -9,13 +9,13 @@
     "lint": "eslint --max-warnings=0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.120.1",
     "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dompurify": "^3.5.1",
-    "lucide-react": "^1.89.0",
-    "next": "^16.5.1",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "^3.11.3",
@@ -30,9 +30,9 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
-    "eslint-config-next": "^16.5.1",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "5.9.3"
   },
   "overrides": {

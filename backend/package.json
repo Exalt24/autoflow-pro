@@ -142,6 +142,9 @@
     "tsx": "^4.23.15"
   },
   "overrides": {
+    "@sentry/bundler-plugins": {
+      "glob": ">=15.0.5 <15.0.16"
+    },
     "graphql-config": {
       "minimatch": "^11.0.5"
     },

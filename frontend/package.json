@@ -52,6 +52,7 @@
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.5"
-    }
+    },
+    "ws": "^8.23.1"
   }
 }

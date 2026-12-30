@@ -36,5 +36,26 @@
     "jest": "^30.5.2",
     "tsx": "^4.20.0",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.8"
+    },
+    "@jest/reporters": {
+      "glob": ">=15.0.5 <15.0.16"
+    },
+    "@sentry/bundler-plugins": {
+      "glob": ">=15.0.5 <15.0.16"
+    },
+    "jest-config": {
+      "glob": ">=15.0.5 <15.0.16"
+    },
+    "jest-runtime": {
+      "glob": ">=15.0.5 <15.0.16"
+    },
+    "test-exclude": {
+      "glob": ">=15.0.5 <15.0.16",
+      "minimatch": "^11.0.8"
+    }
   }
 }

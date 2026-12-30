@@ -63,3 +63,55 @@ class FakeCarrier:
             return False
         self.cancelled.add(key)
         return True
+
+
+class DynamoPaymentProvider:
+    """The payment stand-in the deployed saga calls. Each Lambda call is a new process, so the charges live in a table.
+
+    No payment account is held, so a customer id picks the behaviour, the way a provider's test cards do: one starting
+    "decline" is refused, one starting "flaky" times out on the first try of each charge.
+    """
+
+    def __init__(self, ddb, table):
+        self.ddb, self.table = ddb, table
+
+    def _get(self, pk):
+        return self.ddb.get_item(TableName=self.table, Key={"PK": pk}, ConsistentRead=True).get("Item")
+
+    def charge(self, key, customer_id, amount_cents):
+        if customer_id.startswith("flaky") and not self._get("TIMEOUT#" + key):
+            self.ddb.put_item(TableName=self.table, Item={"PK": "TIMEOUT#" + key})
+            raise TransientError("payment provider timed out")
+        if customer_id.startswith("decline"):
+            raise PaymentDeclined(customer_id)
+        if not self._get("CHARGE#" + key):  # same key, same charge
+            self.ddb.put_item(TableName=self.table, Item={"PK": "CHARGE#" + key, "amount_cents": amount_cents})
+        return "pay_" + key
+
+    def refund(self, key):
+        if not self._get("CHARGE#" + key) or self._get("REFUND#" + key):
+            return False
+        self.ddb.put_item(TableName=self.table, Item={"PK": "REFUND#" + key})
+        return True
+
+
+class DynamoCarrier:
+    """The carrier stand-in of the deployed saga. An order id containing "noship" is rejected."""
+
+    def __init__(self, ddb, table):
+        self.ddb, self.table = ddb, table
+
+    def _get(self, pk):
+        return self.ddb.get_item(TableName=self.table, Key={"PK": pk}, ConsistentRead=True).get("Item")
+
+    def ship(self, key):
+        if "noship" in key:
+            raise CarrierRejected(key)
+        self.ddb.put_item(TableName=self.table, Item={"PK": "SHIPMENT#" + key})
+        return "trk_" + key
+
+    def cancel(self, key):
+        if not self._get("SHIPMENT#" + key) or self._get("CANCELLED#" + key):
+            return False
+        self.ddb.put_item(TableName=self.table, Item={"PK": "CANCELLED#" + key})
+        return True

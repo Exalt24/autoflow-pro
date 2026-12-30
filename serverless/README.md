@@ -1,15 +1,15 @@
 # Order pipeline on AWS serverless building blocks
 
-A small order pipeline in Python: an SQS queue with a dead-letter queue feeds Lambda-shaped handlers, a DynamoDB table holds the orders, a Step Functions saga runs the payment and shipping with compensations, a stream consumer builds a CQRS read model, a Bedrock client summarizes dead letters, and a strangler fig router moves two read routes from a legacy handler to the new one.
+A small order pipeline in Python: an SQS queue with a dead-letter queue feeds Lambda-shaped handlers, a DynamoDB table holds the orders, a Step Functions saga runs the payment and shipping with compensations, a stream consumer builds a CQRS read model, a Bedrock client summarizes dead letters, and a strangler fig router moves two read routes from a legacy handler to the new one. `orders/aws.py` holds the Lambda entry points, [deploy/aws-orders/](../deploy/aws-orders/README.md) deploys them and `python -m orders.ops` operates them.
 
-It was written from the public AWS documentation and tested against moto 5.2.5 (an AWS emulator that runs inside the test process) and stand-ins for the payment provider, the carrier and Bedrock. The test suite has no AWS account behind it and costs nothing to run. The handlers are plain `handler(event, context)` functions with the documented SQS, DynamoDB stream and API Gateway event shapes, and a small stand-in for the event source mapping calls them. One piece, the strangler router, was also deployed once to a real Lambda function behind an API Gateway HTTP API and then destroyed (`orders/lambda_api.py`, `deploy/aws-compute/`, [docs/aws-lambda-ec2.md](../docs/aws-lambda-ec2.md)); the SQS handler, the saga and the stream consumer were not.
+It was written from the public AWS documentation and tested against moto (an AWS emulator that runs inside the test process) and stand-ins for the payment provider, the carrier and Bedrock. The test suite has no AWS account behind it and costs nothing to run. The handlers are plain `handler(event, context)` functions with the documented SQS, DynamoDB stream and API Gateway event shapes, and a small stand-in for the event source mapping calls them. One piece, the strangler router, was also deployed once to a real Lambda function behind an API Gateway HTTP API and then destroyed (`orders/lambda_api.py`, `deploy/aws-compute/`, [docs/aws-lambda-ec2.md](../docs/aws-lambda-ec2.md)); The SQS handler, the saga, the stream consumer and the triage were deployed with Terraform to LocalStack, where six messages and the operator commands drove them ([output](../docs/test-runs/2026-12-30-aws-orders-localstack.txt)); they have not run on a real AWS account, and Bedrock was not part of that run.
 
 ## Run it
 
 ```bash
 cd serverless
 pip install -r requirements.txt
-python -m pytest          # about 460 tests, 300 of them seeded worlds for the saga
+python -m pytest          # about 480 tests, 300 of them seeded worlds for the saga
 python mutate.py          # every deliberate break must turn a test red
 ```
 

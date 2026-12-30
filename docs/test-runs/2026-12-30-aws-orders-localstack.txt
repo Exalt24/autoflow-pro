@@ -1,0 +1,93 @@
+The order stack of deploy/aws-orders on LocalStack 2026.12.2 (free Hobby plan), 2026-12-30. Not a real AWS account.
+terraform apply (56 resources, AWS_ENDPOINT_URL pointing at the emulator, -var visibility_timeout=30), then
+python deploy/aws-orders/proof.py, then the operator commands of serverless/orders/ops.py, then terraform destroy
+(56 destroyed, state empty). Lambda ran the code in its python3.13 runtime image; Step Functions ran the saga definition.
+Bedrock is not in that plan, so no model reading was made.
+
+PASS  good order ends CONFIRMED  (CONFIRMED)
+PASS  declined order ends CANCELLED  (CANCELLED)
+PASS  nostock order ends CANCELLED  (CANCELLED)
+PASS  flaky order ends CONFIRMED  (CONFIRMED)
+PASS  stock: 10 less 2 for each of the two confirmed orders, nothing kept by the cancelled one  (6)
+PASS  declined payment ran the compensations newest first and ended Failed  (ReserveInventory > NeedsPayment > ChargePayment > RefundPayment > ReleaseInventory > CancelOrder > OrderCancelled)
+PASS  the payment timeout was retried by Step Functions and the order went through  (['TransientError'])
+PASS  the duplicate message started no second saga  (1)
+PASS  the stream consumer put the confirmed order in the read model
+PASS  the by_status index lists both cancelled orders
+PASS  the topic consumer got one event per finished order  (4)
+PASS  the bus rule passed OrderConfirmed only  (['OrderConfirmed', 'OrderConfirmed'])
+PASS  the poison message reached the dead-letter queue  (1)
+PASS  the triage function read the dead letter  (1)
+SKIP  a reading of it from Bedrock: the emulator has none  (no summary: ClientError: An error occurred (InternalFailure) when calling the Converse operation: Sorry, the bedrock-runtime service is not included within your)
+PASS  redrive put it back on the work queue  (1)
+0 failed
+
+$ python -m orders.ops send order.json
+{
+  "message_id": "fbde1b11-5fb7-49c9-a6ba-2d74cb405215"
+}
+
+$ python -m orders.ops dlq
+{
+  "depth": 0
+}
+
+$ python -m orders.ops redrive
+{
+  "moved": 0
+}
+
+$ python -m orders.ops check-model
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Projects\Professional\Projects\Apps\autoflow-pro\serverless\orders\ops.py", line 98, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Projects\Professional\Projects\Apps\autoflow-pro\serverless\orders\ops.py", line 89, in main
+    result = run(args)
+  File "C:\Projects\Professional\Projects\Apps\autoflow-pro\serverless\orders\ops.py", line 82, in run
+    BedrockClient(client("bedrock-runtime"), out["model_id"], client("bedrock")).check_model_access(model)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Projects\Professional\Projects\Apps\autoflow-pro\serverless\orders\bedrock.py", line 89, in check_model_access
+    details = self.control.get_foundation_model(modelIdentifier=model)["modelDetails"]
+              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dax\AppData\Local\Temp\claude\s\173930876489\scratchpad\moto-venv\Lib\site-packages\botocore\client.py", line 659, in _api_call
+    return self._make_api_call(operation_name, kwargs)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Dax\AppData\Local\Temp\claude\s\173930876489\scratchpad\moto-venv\Lib\site-packages\botocore\context.py", line 123, in wrapper
+    return func(*args, **kwargs)
+  File "C:\Users\Dax\AppData\Local\Temp\claude\s\173930876489\scratchpad\moto-venv\Lib\site-packages\botocore\client.py", line 1147, in _make_api_call
+    raise error_class(parsed_response, operation_name)
+botocore.exceptions.ClientError: An error occurred (InternalFailure) when calling the GetFoundationModel operation: Sorry, the bedrock service is not included within your LocalStack license, but is available in an upgraded license. Please refer to https://docs.localstack.cloud/references/coverage for more details.
+
+$ python -m orders.ops status cli-234607 cust-cli
+{
+  "order": {
+    "order_id": "cli-234607",
+    "customer_id": "cust-cli",
+    "lines": [
+      {
+        "sku": "nothing-held",
+        "qty": 1,
+        "price_cents": 500
+      }
+    ],
+    "status": "CANCELLED",
+    "version": 2,
+    "total_cents": 500,
+    "created_at": "2026-12-30T15:46:14Z"
+  },
+  "read_model": {
+    "created_at": "2026-12-30T15:46:14Z",
+    "customer_id": "cust-cli",
+    "line_count": 1,
+    "order_id": "cli-234607",
+    "status": "CANCELLED",
+    "total_cents": 500,
+    "version": 2
+  }
+}
+
+$ python -m orders.ops check-model
+ClientError: An error occurred (InternalFailure) when calling the GetFoundationModel operation: Sorry, the bedrock service is not included within your LocalStack license, but is available in an upgraded license. Please refer to https://docs.localstack.cloud/references/coverage for more details.

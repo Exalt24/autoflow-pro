@@ -1,0 +1,53 @@
+name: iOS client
+
+# macOS minutes are expensive on private repos, so this runs only when the iOS client changes or by hand.
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Swift tests
+        working-directory: ios
+        run: swift test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Start the GraphQL demo server
+        working-directory: backend
+        run: |
+          npm ci
+          npm run start:graphql-demo > ../demo-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:4000/health && break
+            sleep 1
+          done
+
+      - name: Build and run on an iPhone simulator
+        working-directory: ios
+        run: bash run_simulator.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator
+          path: |
+            ios/build/ios-workflows.png
+            demo-server.log

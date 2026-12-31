@@ -33,6 +33,13 @@ public enum APIError: Error, Equatable {
     case rejected(String)
 }
 
+/// The shape every GraphQL answer comes in.
+private struct Envelope<D: Decodable>: Decodable {
+    struct Failure: Decodable { let message: String }
+    let data: D?
+    let errors: [Failure]?
+}
+
 public struct AutoFlowClient: Sendable {
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
 
@@ -94,11 +101,6 @@ public struct AutoFlowClient: Sendable {
     }
 
     private func send<T: Decodable>(query: String, variables: [String: Any]) async throws -> T {
-        struct Envelope<D: Decodable>: Decodable {
-            struct Failure: Decodable { let message: String }
-            let data: D?
-            let errors: [Failure]?
-        }
         var request = URLRequest(url: url, timeoutInterval: 8)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "content-type")

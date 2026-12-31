@@ -28,7 +28,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
-    "baseline-browser-mapping": "^2.11.45",
+    "baseline-browser-mapping": "^2.11.46",
     "tsx": "^4.23.16",
     "yaml": "^2.9.1"
   }

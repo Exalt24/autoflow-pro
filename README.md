@@ -41,7 +41,7 @@ You build a workflow out of steps (navigate, click, fill, extract, loops, condit
 
 ![The company admin screen with two staff rows and the approval history](docs/membership/company-admin.png)
 
-**Google Calendar sync.** Each scheduled run is written as an event whose id comes from the run id, so a retry cannot make a second one. Changes come back with a `syncToken`, an HTTP 410 triggers a full resync, and rate limits and server errors are retried with exponential backoff. The app asks only for calendars it creates (`calendar.app.created`), and the refresh token is stored encrypted. Run against the real Google Calendar API on a secondary calendar that the script creates and deletes, including a real 410. The consent and callback routes are tested against a stand-in written from Google's documentation; the real run used an already issued token.
+**Google Calendar sync.** Each scheduled run is written as an event whose id comes from the run id, so a retry cannot make a second one. Changes come back with a `syncToken`, an HTTP 410 triggers a full resync, and rate limits and server errors are retried with exponential backoff. The app asks only for calendars it creates (`calendar.app.created`), and the refresh token is stored encrypted. Run against the real Google Calendar API on a secondary calendar that the script creates and deletes, including a real 410. The OAuth consent and callback routes are tested against a stand-in written from Google's documentation; the real run used an already issued token.
 
 | Check | What it runs | Result |
 | --- | --- | --- |

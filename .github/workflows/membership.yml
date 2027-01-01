@@ -1,0 +1,48 @@
+name: Membership
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "supabase/**"
+      - ".github/workflows/membership.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "supabase/**"
+      - ".github/workflows/membership.yml"
+
+concurrency:
+  group: membership-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  membership:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npm run test:membership-logic
+        working-directory: backend
+      - name: Start a local Supabase and apply the migrations
+        run: |
+          npx --yes supabase@3.8.0 start
+          for file in backend/migrations/0*.sql; do
+            docker exec -i supabase_db_autoflow-pro psql -U postgres -q -v ON_ERROR_STOP=1 < "$file"
+          done
+          docker exec supabase_db_autoflow-pro psql -U postgres -c "notify pgrst, 'reload schema'"
+      - name: Database tests and the planted fault check
+        run: |
+          eval "$(npx --yes supabase@3.8.0 status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+          export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          cd backend
+          npm run test:membership-db
+          npm run test:membership-mutants -- --db

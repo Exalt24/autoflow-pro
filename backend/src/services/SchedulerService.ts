@@ -2,6 +2,7 @@ import { queueService } from "./QueueService.js";
 import { scheduledJobService } from "./ScheduledJobService.js";
 import { executionService } from "./ExecutionService.js";
 import { supabase } from "../config/supabase.js";
+import { writeScheduledRun } from "../calendar/service.js";
 
 interface FailureTracker {
   [jobId: string]: {
@@ -73,6 +74,13 @@ export class SchedulerService {
             userId: job.user_id,
             status: "queued",
           });
+
+          // marks the run as scheduled, which is what the calendar sync looks for
+          await (supabase as any).from("executions").update({ scheduled_job_id: job.id }).eq("id", execution.id);
+          // best effort and not awaited: a slow or failing calendar never holds up the run
+          writeScheduledRun(job.user_id).catch((error) =>
+            console.error(`Calendar write failed for execution ${execution.id}: ${error.message}`)
+          );
 
           // Update next_run_at BEFORE queuing to prevent duplicate execution
           // if the polling interval overlaps with job processing

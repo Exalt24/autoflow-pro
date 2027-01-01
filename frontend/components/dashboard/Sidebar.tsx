@@ -10,6 +10,8 @@ import {
   BarChart3,
   Settings,
   Clock,
+  CreditCard,
+  Building2,
 } from "lucide-react";
 
 interface NavItem {
@@ -25,6 +27,8 @@ const navItems: NavItem[] = [
   { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Scheduled Jobs", href: "/dashboard/scheduled-jobs", icon: Clock },
+  { name: "Billing", href: "/dashboard/billing", icon: CreditCard },
+  { name: "Company", href: "/dashboard/company", icon: Building2 },
 ];
 
 export function Sidebar() {

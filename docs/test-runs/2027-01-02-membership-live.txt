@@ -1,0 +1,73 @@
+Membership layer, live runs on 2027-01-02. Stripe test mode, the real Google Calendar API, a local Supabase stack.
+
+## npm run membership:e2e (Playwright, Chromium)
+ok    a new account is on the free plan and calendar sync is locked
+  ok    paying £12 on hosted Checkout turns the plan to Pro through the webhook
+  ok    the portal switches to annual for the £108 difference
+  ok    cancelling in the portal keeps the plan until the period ends
+  ok    a failed Identity check leaves no badge and offers another try
+  ok    a passed Identity check shows the verified badge
+  ok    a colleague with a company email is queued
+  ok    the admin approves and revokes, with a history line for each
+
+8 passed, 0 failed
+
+## npm run membership:live-stripe (Stripe test clock, events delivered by `stripe listen`)
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+  ok    first invoice paid, plan stored
+  ok    renewal invoice paid: in_1Ut9rN7xPKZP2GcY7hwugBeK
+  ok    charge refunded takes the plan away
+  ok    payment failed is recorded and the plan is past due: past_due
+  ok    subscription deleted
+  ok    the first invoice.paid, sent again, is not applied twice: {"received":true,"outcome":"duplicate"}
+
+6 passed, 0 failed
+
+## npm run membership:live-calendar (real Google Calendar API, a secondary calendar made and deleted by the run)
+ok    a secondary calendar was created
+  ok    the running API's scheduler wrote the run to the calendar
+  ok    first sync is a full one: {"mode":"full","resynced":false,"written":0,"changed":1,"removed":0}
+  ok    the run event is in the mirror
+  ok    sending the run again creates no second event: 1 event(s)
+  ok    that sync used the sync token: {"mode":"incremental","resynced":false,"written":0,"changed":0,"removed":0}
+  ok    an event added in Google arrives incrementally: {"mode":"incremental","resynced":false,"written":0,"changed":1,"removed":0}
+  ok    deleting it in Google removes it here: {"mode":"incremental","resynced":false,"written":0,"changed":0,"removed":1}
+  note  real API answer to an altered sync token: HTTP 410
+  ok    a real 410 ends in a full resync: {"mode":"full","resynced":true,"written":0,"changed":1,"removed":0}
+  ok    the mirror equals the calendar
+  ok    the test calendar was deleted: HTTP 204
+
+11 passed, 0 failed
+
+## Events `stripe listen` delivered to POST /api/webhooks/stripe over the session
+   1  charge.refunded
+   3  checkout.session.completed
+   1  customer.subscription.deleted
+  10  customer.subscription.updated
+   1  identity.verification_session.canceled
+   2  identity.verification_session.requires_input
+   2  identity.verification_session.verified
+   8  invoice.paid
+   1  invoice.payment_failed
+
+Answers by HTTP status: 200: 29
+
+## npm run test:membership-logic: 45 passed, 0 failed. npm run test:membership-db: 76 passed, 0 failed.
+
+## npm run test:membership-mutants -- --db
+  caught  the webhook skips the signature check
+  caught  the event's own copy of the subscription is trusted for a partial refund
+  caught  410 is not followed by a full resync
+  caught  nothing is retried
+  caught  a taken event id is an error
+  caught  only the first page is read
+  caught  deleted events stay in the mirror
+  caught  the sync token is saved before the changes
+  caught  the plan gate lets everyone through
+  caught  the badge trigger allows every caller
+  caught  a redelivered event is applied again
+  caught  public mail domains are accepted
+  caught  anyone can approve an affiliation
+  caught  a refund keeps the plan
+
+14 of 14 planted faults caught

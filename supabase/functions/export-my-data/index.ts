@@ -30,6 +30,14 @@ const TABLES = [
   { name: "scheduled_jobs", order: "id" },
   { name: "executions", order: "id" },
   { name: "execution_logs", order: "id" },
+  { name: "profiles", order: "user_id" },
+  { name: "identity_verifications", order: "user_id" },
+  { name: "billing_customers", order: "user_id" },
+  { name: "subscriptions", order: "stripe_subscription_id" },
+  { name: "calendar_events", order: "google_event_id" },
+  { name: "calendar_run_events", order: "execution_id" },
+  // a company admin may read colleagues' rows, so this one is narrowed to the caller's own
+  { name: "company_affiliations", order: "id", ownColumn: "user_id" },
 ] as const;
 
 const PAGE = 1000;
@@ -60,9 +68,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const rows: unknown[] = [];
     // No row cap: an export that silently stopped early would not be a complete copy of the person's data.
     for (let from = 0; ; from += PAGE) {
-      const { data: page, error } = await supabase
-        .from(t.name)
-        .select("*")
+      let query = supabase.from(t.name).select("*");
+      if ("ownColumn" in t) query = query.eq(t.ownColumn, user.id);
+      const { data: page, error } = await query
         .order(t.order, { ascending: true })
         .range(from, from + PAGE - 1);
       if (error) return json({ error: `could not read ${t.name}` }, 500);

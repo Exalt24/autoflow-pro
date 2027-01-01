@@ -15,6 +15,7 @@ import { scheduledJobRoutes } from "./api/scheduled-jobs.js";
 import { userRoutes } from "./api/user.js";
 import { archivalRoutes } from "./api/archival.js";
 import { healthRoutes } from "./api/health.js";
+import { membershipRoutes } from "./api/membership.js";
 import { initializeWebSocket } from "./websocket/index.js";
 import { archivalService } from "./services/ArchivalService.js";
 import { registerSecurityHeaders } from "./middleware/securityHeaders.js";
@@ -98,6 +99,7 @@ await fastify.register(analyticsRoutes, { prefix: "/api" });
 await fastify.register(scheduledJobRoutes, { prefix: "/api" });
 await fastify.register(userRoutes, { prefix: "/api" });
 await fastify.register(archivalRoutes, { prefix: "/api" });
+await fastify.register(membershipRoutes, { prefix: "/api" });
 
 function setupDailyArchival() {
   const runArchival = async () => {

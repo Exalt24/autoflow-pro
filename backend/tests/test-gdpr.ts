@@ -2,7 +2,7 @@
 // purge_old_execution_logs retention function (migration 002).
 //
 // Everything runs against a local Supabase stack with the edge runtime on (`npx supabase start`, see docs/LOCAL_SETUP.md),
-// migrations 001 and 002 applied, and SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_KEY in the environment.
+// migrations 001 to 003 applied, and SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_KEY in the environment.
 // The "search every table" checks go through `docker exec ... psql` into the database container
 // (SUPABASE_DB_CONTAINER, default supabase_db_autoflow-pro).
 //

@@ -6,7 +6,7 @@ Browser automation platform: drag steps onto a canvas, a Playwright worker runs 
 
 *Recorded against a local stack (Supabase CLI, Redis in Docker, a test page served from the same machine). It plays at 2x except for the live run.*
 
-[![CI](https://github.com/Exalt24/autoflow-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/Exalt24/autoflow-pro/actions/workflows/ci.yml) **Proof:** 23 step types and 46 backend test scripts. CI builds the backend and the frontend on every push. It runs the AWS S3 archive target against a local AWS emulator, the RabbitMQ consumer and the telemetry worker against a real broker, the Terraform and Helm files and the Athena client against a stand-in API, the Temporal workflow, the GraphQL API, the Rust CLI, a Nixpacks build, a Python order pipeline against moto and the Supabase Edge Functions against a local stack. The Terraform for a Lambda function behind API Gateway and an EC2 instance was applied once on my own AWS account and destroyed, and the EKS Terraform was applied and destroyed the same way.
+[![CI](https://github.com/Exalt24/autoflow-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/Exalt24/autoflow-pro/actions/workflows/ci.yml) **Proof:** 23 step types and 62 backend test scripts. CI builds the backend and the frontend on every push. It runs the AWS S3 archive target against a local AWS emulator, the RabbitMQ consumer and the telemetry worker against a real broker, the Terraform and Helm files and the Athena client against a stand-in API, the Temporal workflow, the GraphQL API, the Rust CLI, a Nixpacks build, a Python order pipeline against moto and the Supabase Edge Functions against a local stack. The Terraform for a Lambda function behind API Gateway and an EC2 instance was applied once on my own AWS account and destroyed, and the EKS Terraform was applied and destroyed the same way.
 
 It runs locally with Docker and Node, and the recording above is one such run.
 
@@ -27,6 +27,31 @@ You build a workflow out of steps (navigate, click, fill, extract, loops, condit
 - A seeded fuzz harness for the webhook signature check (`backend/tests/fuzz-svix.ts`). It signs deliveries, mutates them in about 40 ways and compares the real check with a second strict verifier written separately. The first run found that the check accepted non canonical spellings of the same signature (url safe letters, missing padding, trailing junk, embedded whitespace), so `svix.ts` now accepts only the canonical form. An 11 mutant pass checks the fix and the run records are in `docs/test-runs/`.
 - A container hardening checklist for the API image (`deploy/hardening/check_api_container.py`). It builds the image and runs the same checks under Docker's default flags and under dropped capabilities, a read only root, no new privileges and a pid limit, reading each answer from inside the container: not privileged, no Docker socket, not root, no effective capabilities, seccomp active, and mount, user namespace, kernel setting and chown attempts refused. The default run showed a full default capability bounding set and no_new_privs off; the hardened compose file `deploy/hardening/docker-compose.api.yml` fixes both.
 - Anti-blocking for the worker (`backend/src/antibot/`): a coherent browser fingerprint per session (user agent from the real build, locale, timezone and viewport by region), a sticky rotating proxy pool through `PROXY_LIST`, and a detection audit that reads the same signals a bot-test page reads. Measured, with its limits, in [docs/antibot.md](docs/antibot.md).
+- Memberships: Stripe subscriptions, an identity badge, company claim with staff approval, and Google Calendar sync (next section).
+
+## Memberships: billing, identity, company staff, calendar
+
+![The billing page: annual Pro plan in GBP, a verified identity badge and a scheduled run read back from Google Calendar](docs/membership/billing-overview.png)
+
+**Billing (Stripe).** One Pro plan, monthly or annual, priced in GBP, USD and EUR, paid on Stripe's hosted Checkout and changed or cancelled in the customer portal. The webhook checks the signature over the raw bytes, reads the subscription back from Stripe so a late event cannot overwrite a newer state, and applies each event id once: the ledger row and the change commit in one Postgres function. A full refund of the current invoice, a past due renewal and a deletion all end Pro access. Google Calendar sync is the Pro feature (the API answers 402 without it). Run in Stripe test mode: payment on hosted Checkout, annual switch and cancellation in the portal, and a test clock for the renewal, refund, failed payment and deletion, with `stripe listen` delivering Stripe's own events.
+
+**Identity badge (Stripe Identity).** "Verify my identity" creates a VerificationSession, and the `verified`, `requires_input` and `canceled` webhooks update the record. A database trigger refuses any signed-in user who writes the badge columns, and the tests try by insert, update and upsert. Run in Stripe test mode through Stripe's hosted test flow.
+
+**Company claim and staff.** A user with a confirmed company email claims that domain and becomes its admin; public mail domains are refused. Colleagues with the same domain are queued or added at once, as the admin chose, and the admin screen approves and revokes. The domain is read from the account inside the database, every change writes an audit row, and row level security keeps outsiders out. Run on a local Supabase stack. It relies on Supabase "Confirm email" being on: the local stack has it off, so there every address counts as confirmed.
+
+![The company admin screen with two staff rows and the approval history](docs/membership/company-admin.png)
+
+**Google Calendar sync.** Each scheduled run is written as an event whose id comes from the run id, so a retry cannot make a second one. Changes come back with a `syncToken`, an HTTP 410 triggers a full resync, and rate limits and server errors are retried with exponential backoff. The app asks only for calendars it creates (`calendar.app.created`), and the refresh token is stored encrypted. Run against the real Google Calendar API on a secondary calendar that the script creates and deletes, including a real 410. The consent and callback routes are tested against a stand-in written from Google's documentation; the real run used an already issued token.
+
+| Check | What it runs | Result |
+| --- | --- | --- |
+| `npm run test:membership-logic` | signatures, event mapping, backoff, 120 random calendar worlds; no database | 45 passed |
+| `npm run test:membership-db` | row level security, badge trigger, affiliation, plan gate and calendar routes on local Supabase | 76 passed |
+| `npm run test:membership-mutants -- --db` | plants one fault at a time and expects a suite to fail | 14 of 14 caught |
+| `npm run membership:e2e` | Playwright through Checkout, the portal, Identity and the company screens | [output](docs/test-runs/2027-01-02-membership-live.txt) |
+| `npm run membership:live-stripe` and `membership:live-calendar` | real Stripe test mode events and the real Calendar API | [output](docs/test-runs/2027-01-02-membership-live.txt) |
+
+To turn it on, apply `backend/migrations/003_membership.sql` and set the Stripe and Google values listed in `backend/.env.example`. Without them the rest of the app runs as before.
 
 ## Architecture
 

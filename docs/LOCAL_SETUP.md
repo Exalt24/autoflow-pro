@@ -31,6 +31,7 @@ npx supabase status -o env
 ```bash
 docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1 < backend/migrations/001_initial_schema.sql
 docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1 < backend/migrations/002_gdpr_data_subject_requests.sql
+docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1 < backend/migrations/003_membership.sql
 ```
 
    or in PowerShell:
@@ -38,9 +39,10 @@ docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1 < ba
 ```powershell
 Get-Content backend\migrations\001_initial_schema.sql -Raw | docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1
 Get-Content backend\migrations\002_gdpr_data_subject_requests.sql -Raw | docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1
+Get-Content backend\migrations\003_membership.sql -Raw | docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1
 ```
 
-   The second file adds the erasure audit table and the log retention function (see the GDPR notes in the README) and is safe to run again. (The hosted version applied the first file through the Supabase SQL editor.)
+   The second file adds the erasure audit table and the log retention function (see the GDPR notes in the README) and is safe to run again. The third adds the membership tables (billing, identity, company staff, calendar) and is also safe to run again; the data export function reads them. (The hosted version applied the first file through the Supabase SQL editor.)
 
 4. Set up the backend:
 

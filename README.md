@@ -46,7 +46,7 @@ You build a workflow out of steps (navigate, click, fill, extract, loops, condit
 | Check | What it runs | Result |
 | --- | --- | --- |
 | `npm run test:membership-logic` | signatures, event mapping, backoff, 120 random calendar worlds; no database | 45 passed |
-| `npm run test:membership-db` | row level security, badge trigger, affiliation, plan gate and calendar routes on local Supabase | 76 passed |
+| `npm run test:membership-db` | row level security, badge trigger, affiliation, plan gate and calendar routes on local Supabase | 78 passed |
 | `npm run test:membership-mutants -- --db` | plants one fault at a time and expects a suite to fail | 14 of 14 caught |
 | `npm run membership:e2e` | Playwright through Checkout, the portal, Identity and the company screens | [output](docs/test-runs/2027-01-02-membership-live.txt) |
 | `npm run membership:live-stripe` and `membership:live-calendar` | real Stripe test mode events and the real Calendar API | [output](docs/test-runs/2027-01-02-membership-live.txt) |

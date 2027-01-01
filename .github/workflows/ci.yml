@@ -140,6 +140,7 @@ jobs:
         run: |
           docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1 < backend/migrations/001_initial_schema.sql
           docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1 < backend/migrations/002_gdpr_data_subject_requests.sql
+          docker exec -i supabase_db_autoflow-pro psql -U postgres -v ON_ERROR_STOP=1 < backend/migrations/003_membership.sql
       - name: Edge function tests
         run: |
           eval "$(npx --yes supabase@3.4.0 status -o env | sed 's/^/export /')"

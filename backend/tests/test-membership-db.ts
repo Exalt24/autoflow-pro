@@ -211,6 +211,12 @@ check("a revoked person cannot re-join alone", r.data === "revoked", String(r.da
 const audit = ((await alice.db.from("affiliation_audit").select("action").order("id")).data ?? []).map((x: any) => x.action);
 check("each change left one audit row", audit.join() === "claimed,requested,approved,revoked", audit.join());
 check("refused: erase the history", Boolean((await alice.db.from("affiliation_audit").delete().eq("company_id", companyId)).error));
+// the data export Edge Function relies on row level security, which lets an admin read colleagues' rows
+const exported: any = await (await fetch(`${URL_}/functions/v1/export-my-data`, { headers: { apikey: ANON, Authorization: `Bearer ${alice.token}` } })).json();
+check("an admin's data export holds their own affiliation and no colleague's",
+  exported.data?.company_affiliations?.map((x: any) => x.user_id).join() === alice.id && !JSON.stringify(exported).includes(bob.email),
+  JSON.stringify(exported.data?.company_affiliations ?? exported));
+check("the export includes the plan", exported.data?.subscriptions?.length === 1);
 
 const autoDomain = `auto-${run}.example`;
 const dana = await person(`dana@${autoDomain}`);

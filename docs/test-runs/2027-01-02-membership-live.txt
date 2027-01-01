@@ -52,7 +52,7 @@ ok    a secondary calendar was created
 
 Answers by HTTP status: 200: 29
 
-## npm run test:membership-logic: 45 passed, 0 failed. npm run test:membership-db: 76 passed, 0 failed.
+## npm run test:membership-logic: 45 passed, 0 failed. npm run test:membership-db: 78 passed, 0 failed.
 
 ## npm run test:membership-mutants -- --db
   caught  the webhook skips the signature check
